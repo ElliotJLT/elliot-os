@@ -130,17 +130,31 @@
     },
     {
       "week_of": "2026-11-30",
-      "closed": 2,
+      "closed": 3,
       "captured": 0,
       "briefs": 0,
       "fallbacks": 0,
-      "ticks": 282,
+      "ticks": 283,
       "quiet": 0,
       "facts_kept": 74,
       "facts_thrown": 4,
       "closes": 0,
       "closes_withheld": 0,
       "incidents": 3
+    },
+    {
+      "week_of": "2026-12-07",
+      "closed": 0,
+      "captured": 0,
+      "briefs": 0,
+      "fallbacks": 0,
+      "ticks": 55,
+      "quiet": 0,
+      "facts_kept": 8,
+      "facts_thrown": 0,
+      "closes": 0,
+      "closes_withheld": 0,
+      "incidents": 0
     }
   ],
   "broke": [
