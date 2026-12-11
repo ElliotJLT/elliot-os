@@ -144,17 +144,17 @@
     },
     {
       "week_of": "2026-12-07",
-      "closed": 0,
+      "closed": 1,
       "captured": 0,
       "briefs": 0,
       "fallbacks": 0,
-      "ticks": 126,
+      "ticks": 150,
       "quiet": 0,
-      "facts_kept": 18,
+      "facts_kept": 19,
       "facts_thrown": 3,
-      "closes": 0,
+      "closes": 1,
       "closes_withheld": 0,
-      "incidents": 1
+      "incidents": 2
     }
   ],
   "broke": [
