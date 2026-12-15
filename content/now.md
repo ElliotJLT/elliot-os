@@ -1,7 +1,7 @@
 <!-- agent:begin -->
-*Shipping log for the 7 days to 2026-12-13, derived from the [public GitHub events API](https://api.github.com/users/ElliotJLT/events/public). 13 commits across 2 repos.*
+*Shipping log for the 7 days to 2026-12-15, derived from the [public GitHub events API](https://api.github.com/users/ElliotJLT/events/public). 13 commits across 2 repos.*
 
-- **[elliot-os](https://github.com/ElliotJLT/elliot-os)**: 7 commits. "ledger: 2026-12-12" (ec72e2a), "ledger: 2026-12-12" (0a7ce37), "ledger: 2026-12-11" (7a5656a) and 4 more
+- **[elliot-os](https://github.com/ElliotJLT/elliot-os)**: 7 commits. "ledger: 2026-12-14" (bde130f), "ledger: 2026-12-13" (5e846e8), "ledger: 2026-12-12" (ec72e2a) and 4 more
 - **[ward](https://github.com/ElliotJLT/ward)**: 6 commits. "ResponseGuard: drop two helplines that no longer answer; date the check (#14)" (1c61182), "Tutor bench: first results on Claude (Opus, Sonnet and Haiku 5.5) (#13)" (79de695), "Publish the judge eval on Sonnet 5.5; fix the documented --claude commands (#12)" (4294bbe) and 3 more
 <!-- agent:end -->
 
