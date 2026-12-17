@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Pill } from "./Frame";
+import { useGlide } from "./useGlide";
 
 type Tool = {
   id: string;
@@ -106,10 +107,12 @@ function StackMark({ tool, basePath }: { tool: Tool; basePath: string }) {
 export default function StackExplorer({ basePath = "" }: { basePath?: string }) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const selected = TOOLS.find((tool) => tool.id === selectedId);
+  const tabs = useRef<HTMLDivElement>(null);
+  const ring = useGlide(tabs, TOOLS.findIndex((tool) => tool.id === selectedId));
 
   return (
     <div className="stack-explorer">
-      <div className="stack-tabs" role="group" aria-label="Tools I use">
+      <div ref={tabs} className="stack-tabs" role="group" aria-label="Tools I use">
         {TOOLS.map((tool) => {
           const isSelected = tool.id === selectedId;
           return (
@@ -121,6 +124,7 @@ export default function StackExplorer({ basePath = "" }: { basePath?: string }) 
               aria-controls={isSelected ? "stack-panel" : undefined}
               data-selected={isSelected || undefined}
               className="stack-tab"
+              data-glide
               onClick={() => setSelectedId(isSelected ? null : tool.id)}
             >
               <span className="stack-mark">
@@ -130,6 +134,8 @@ export default function StackExplorer({ basePath = "" }: { basePath?: string }) 
             </button>
           );
         })}
+        {/* One ring that slides to the picked tool (useGlide). */}
+        <span ref={ring} className="stack-tab-ring" aria-hidden="true" />
       </div>
 
       {!selected && (

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ring } from "./inkMarks";
+import { useGlide } from "./useGlide";
 import { AREAS, WORK, type Area, type Story } from "./work";
 
 /** Scroll per disc, as a share of the viewport height. */
@@ -188,6 +189,8 @@ export default function DiscGallery({ basePath = "" }: { basePath?: string }) {
   const atRef = useRef(0);
   const workRef = useRef(work);
   workRef.current = work;
+  const chipBox = useRef<HTMLDivElement>(null);
+  const chipLine = useGlide(chipBox, AREAS.findIndex((a) => a.id === filter));
   const kick = useRef<() => void>(() => {});
   const advancing = useRef(false);
   const suppress = useRef(false);
@@ -468,12 +471,14 @@ export default function DiscGallery({ basePath = "" }: { basePath?: string }) {
   const label = AREAS.find((a) => a.id === filter)!.label;
   const count = (id: Area | "all") => (id === "all" ? WORK.length : WORK.filter((s) => s.areas.includes(id)).length);
   const chips = (
-    <div className="dg-filter" role="group" aria-label="Filter the work">
+    <div ref={chipBox} className="dg-filter" role="group" aria-label="Filter the work">
       {AREAS.map((a) => (
-        <button key={a.id} type="button" aria-pressed={filter === a.id} onClick={() => choose(a.id)}>
+        <button key={a.id} type="button" data-glide aria-pressed={filter === a.id} onClick={() => choose(a.id)}>
           {a.label} <span>{count(a.id)}</span>
         </button>
       ))}
+      {/* One underline that slides to the chosen filter (useGlide). */}
+      <span ref={chipLine} className="dg-filter-line" aria-hidden="true" />
     </div>
   );
   const two = (n: number) => String(n).padStart(2, "0");

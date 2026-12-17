@@ -154,6 +154,23 @@ function NavMenu({
     timer.current = window.setTimeout(() => setOpen(false), 180);
   };
 
+  // The panel grows out of its own trigger, not the middle of the nav: the
+  // trigger's centre, measured against the shell, is the panel's origin.
+  const trigger = useRef<HTMLAnchorElement>(null);
+  const shell = useRef<HTMLDivElement>(null);
+  const aim = () => {
+    const t = trigger.current?.getBoundingClientRect();
+    const sh = shell.current?.getBoundingClientRect();
+    if (!t || !sh || !shell.current) return;
+    shell.current.style.setProperty("--menu-ox", `${Math.round(t.left + t.width / 2 - sh.left)}px`);
+  };
+
+  useEffect(() => {
+    aim();
+    window.addEventListener("resize", aim);
+    return () => window.removeEventListener("resize", aim);
+  }, []);
+
   useEffect(() => {
     setOpen(false);
   }, [pathname]);
@@ -180,10 +197,15 @@ function NavMenu({
       className="nav-menu"
       ref={ref}
       data-open={open || undefined}
-      onMouseEnter={enter}
+      onMouseEnter={() => {
+        aim();
+        enter();
+      }}
       onMouseLeave={leave}
+      onFocus={aim}
     >
       <Link
+        ref={trigger}
         className="nav-menu-trigger"
         href={menu.href}
         data-active={active || undefined}
@@ -196,7 +218,7 @@ function NavMenu({
         </svg>
       </Link>
 
-      <div className="nav-menu-shell">
+      <div ref={shell} className="nav-menu-shell">
         <div className="nav-menu-panel">
           <div className="nav-menu-index">
             <span className="nav-menu-label">{menu.listLabel}</span>
