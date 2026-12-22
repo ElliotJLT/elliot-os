@@ -1,7 +1,7 @@
 <!-- agent:begin -->
-*Shipping log for the 7 days to 2026-12-21, derived from the [public GitHub events API](https://api.github.com/users/ElliotJLT/events/public). 8 commits across 1 repos.*
+*Shipping log for the 7 days to 2026-12-22, derived from the [public GitHub events API](https://api.github.com/users/ElliotJLT/events/public). 9 commits across 1 repos.*
 
-- **[elliot-os](https://github.com/ElliotJLT/elliot-os)**: 8 commits. "ledger: 2026-12-20" (ee16a86), "ledger: 2026-12-19" (1426be7), "ledger: 2026-12-18" (338680d) and 5 more
+- **[elliot-os](https://github.com/ElliotJLT/elliot-os)**: 9 commits. "Glide the selected filter and tool, open nav menus from their trigger" (23216f2), "ledger: 2026-12-21" (4094794), "ledger: 2026-12-20" (ee16a86) and 6 more
 <!-- agent:end -->
 
 ## by hand
