@@ -309,9 +309,8 @@ export default function Evals() {
               <span data-thread-start="">ship.</span>
             </h1>
             <p className="mai-sub">
-              By the time I get a model, someone&apos;s already tested it, but not
-              inside a tutor that a sixteen-year-old is using alone at 11pm. The
-              risks change with the product, so I test the product.
+              Someone&apos;s already tested the model, but not inside a tutor a
+              sixteen-year-old uses alone at 11pm. So I test the product.
             </p>
             <nav className="built-index" aria-label="On this page">
               {SECTIONS.map((s) => (
