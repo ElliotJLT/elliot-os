@@ -66,8 +66,18 @@ before shipping.
   images, quotes and stages inside take the same inset and `--r-inner`.
   A panel holds one thing that stands on its own: a story, a role, an
   article thread, a system. Never a panel in a panel, never a box round a
-  grid of panels, never a panel for illustrated prose (/evals stays bare)
+  grid of panels, never a panel for illustrated prose (/evals uses sheets)
   or a page head. Hover on a linked panel lifts it; nothing else moves.
+- Sheets (/evals only). Torn paper with ballpoint drawings, side by side
+  and panned by the scroll from 1100px wide and 660px tall, stacked
+  otherwise and with reduced motion. One red pen line (`--pen`, used
+  nowhere else) runs through every drawing, hatches it in and ticks each
+  check; nothing on a sheet is hidden behind a hover. Paper stays light in
+  dark mode. The handwriting face is only for the three jottings, which are
+  the question under the themes. Drawings come from `scripts/gen-ink.mjs`
+  (Gemini), then `scripts/ink-sheets.py` lifts the red line off and traces
+  it into `lib/inkThreads.ts`; run both when a drawing changes.
+  `app/components/ThreadSheets.tsx` does the drawing.
 - Stages. Media inside a panel sits on `.stage`: a landscape painted from
   the palette, the story's cover blurred into it (`--stage-art`), and film
   grain over both. The product goes on top, crisp, low on the stage and

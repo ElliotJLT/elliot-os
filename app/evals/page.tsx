@@ -1,10 +1,16 @@
 import { pageMeta } from "@/lib/meta";
 import { getLedger, type LedgerWeek } from "@/lib/ledger";
-import Reveal from "../components/Reveal";
-import HabitIcon from "../components/HabitIcon";
-import PaintReveal from "../components/PaintReveal";
-import WrapTidy from "../components/WrapTidy";
-import { PAINT_SHAPES } from "@/lib/paintShapes";
+import { Reenie_Beanie } from "next/font/google";
+import ThreadSheets from "../components/ThreadSheets";
+import { torn } from "@/lib/torn";
+
+// The jottings on the drawings, and nothing else on the site.
+const hand = Reenie_Beanie({
+  subsets: ["latin"],
+  weight: "400",
+  display: "swap",
+  variable: "--font-hand",
+});
 
 export const metadata = pageMeta({
   title: "How I check · Elliot Little",
@@ -22,7 +28,6 @@ export const metadata = pageMeta({
 // its context; this page says how the work is done and who decides.
 
 type Check = {
-  icon: "bar" | "balance" | "conversation" | "transcript" | "flag" | "failing";
   call: string;
   why: string;
   where: string;
@@ -30,31 +35,26 @@ type Check = {
 
 const MODEL: Check[] = [
   {
-    icon: "bar",
     call: "Borrow the bar from whoever would know",
     why: "If the team writes the rubric, the model gets marked on our opinions. Examiners and regulators have spent years arguing about what good looks like, so I start from theirs.",
     where: "Tutor: the exam boards' mark schemes. ward: KCSIE. Farewill: the regulator's rules.",
   },
   {
-    icon: "conversation",
     call: "Mark the conversation, not just the answer",
     why: "A tutor that gets the answer right and hands it over has still failed. So the whole conversation gets marked, and the model doing the marking has to agree with teacher-marked sessions before it runs on its own.",
     where: "Tutor: a judge on every session, against the Socratic spec.",
   },
   {
-    icon: "transcript",
     call: "Read the transcripts yourself",
     why: "Evals catch what you thought to test. Reading real sessions catches the rest, and the failures that mattered were rarely on anyone's list.",
     where: "Tutor: production sessions sorted into failure modes, and every mark a teacher flagged turned into a test.",
   },
   {
-    icon: "flag",
     call: "Attack it before a student does",
     why: "The failure that hurts is rarely a wrong fact. In a tutor it's a student talking the model into the answer. In safeguarding it's a disclosure worded to slip past the filter. So I red-team for those first, with cases written to break the rubric.",
     where: "Tutor: red-teamed against the Socratic spec. ward: a held-out red-team set, all 16 disguised disclosures caught, against one for keywords.",
   },
   {
-    icon: "failing",
     call: "Keep one suite you're failing",
     why: "A regression suite should stay green. A second one you mostly fail shows where to go next. If everything passes, you've stopped learning.",
     where: "This site: its agent's suite failed half its cases on the first run, and CI now blocks any change that breaks it.",
@@ -63,19 +63,16 @@ const MODEL: Check[] = [
 
 const REVIEWER: Check[] = [
   {
-    icon: "balance",
     call: "Decide which way it's allowed to fail",
     why: "Every model gets something wrong, so the product call is which kind of wrong you design for. In safeguarding that meant catching everything first, then cutting the noise.",
     where: "Tutor and ward: recall first, then precision.",
   },
   {
-    icon: "flag",
     call: "Budget the reviewer's attention",
     why: "The right to overrule a model is worth little to someone paged all day. So the false-alarm rate is a product number, and someone owns it.",
     where: "Tutor: conduct flags split from disclosures, so the designated lead is paged for the ones that need them.",
   },
   {
-    icon: "conversation",
     call: "Put a name on every call",
     why: "Code can check a rule, but it can't own the outcome. Every decision that reaches a person carries their name and a reason.",
     where: "Nursing prototype: a named clinician records each change. Lease prototype: the lawyer decides whether the wording holds.",
@@ -105,60 +102,99 @@ const COUNTED_FROM = "2026-10-05";
 
 const basePath = process.env.BASE_PATH || "";
 
-// Painted vignettes in the brand palette, one per section, which paint
-// themselves in as you scroll (components/PaintReveal). Sizes are the
-// exported webp dimensions.
-const PAINTINGS = {
-  watch: { w: 997, h: 714, seed: 11 },
-  marking: { w: 916, h: 812, seed: 23 },
-  lifeguard: { w: 1061, h: 767, seed: 37 },
-  pond: { w: 983, h: 768, seed: 53 },
-};
-
-// Each painting floats beside its section and the words wrap around the
-// painted shape itself, so text and paint share the page instead of taking
-// turns. The outline is a traced polygon (lib/paintShapes.ts), which scales
-// with the painting.
-function Painting({
-  name,
-  side,
-  alt,
-  first,
+// One sheet of torn paper: a pale fibre rim, then the paper itself, which
+// clips whatever is drawn on it.
+function Sheet({
+  id,
+  kind,
+  paper,
+  seed,
+  slopes = [0, 0],
+  drawing,
+  children,
 }: {
-  name: keyof typeof PAINTINGS;
-  side: "left" | "right";
-  alt: string;
-  first?: boolean;
+  id?: string;
+  kind: "open" | "draw" | "notes";
+  paper: "legal" | "grid" | "plain";
+  seed: number;
+  slopes?: [number, number];
+  drawing?: React.ReactNode;
+  children?: React.ReactNode;
 }) {
-  const p = PAINTINGS[name];
-  const src = `${basePath}/evals/${name}.webp`;
+  const rim = torn(seed, slopes);
+  const face = torn(seed, slopes, 5);
   return (
-    <figure
-      className={`ev-paint ev-paint-${side}`}
-      style={{ shapeOutside: PAINT_SHAPES[name][side] }}
+    <section
+      id={id}
+      className={`sheet sheet-${kind}`}
+      data-paper={paper}
+      style={
+        {
+          "--rim-x": rim.across,
+          "--rim-y": rim.down,
+          "--face-x": face.across,
+          "--face-y": face.down,
+        } as React.CSSProperties
+      }
     >
-      <PaintReveal src={src} alt={alt} w={p.w} h={p.h} seed={p.seed} immediate={first} />
-    </figure>
+      <div className="sheet-back" aria-hidden="true">
+        <div className="sheet-rim" />
+      </div>
+      <div className="sheet-face">{drawing}</div>
+      {children}
+    </section>
+  );
+}
+
+// Ballpoint drawings (scripts/gen-ink.mjs), each with the red line running
+// through it. The outline shows faintly until ThreadSheets hatches it in.
+function Ink({ name, alt, first }: { name: string; alt: string; first?: boolean }) {
+  return (
+    <div className={`ink ink-${name}`} data-ink={name}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={`${basePath}/evals/ink-${name}.webp`}
+        alt={alt}
+        width={1600}
+        height={1195}
+        loading={first ? "eager" : "lazy"}
+        decoding="async"
+      />
+      <canvas aria-hidden="true" />
+    </div>
+  );
+}
+
+function Tick() {
+  return (
+    <svg className="note-tick" viewBox="0 0 30 30" aria-hidden="true">
+      <path pathLength={1} d="M4 16.5c2.4 2.2 4.3 5 6 8.6C13.6 17 19 9.5 27 4" />
+    </svg>
+  );
+}
+
+function Head({ n, title, lede }: { n: number; title: string; lede?: string }) {
+  const s = SECTIONS[n];
+  return (
+    <header className="note note-head">
+      <h2 className="mai-kick">
+        {s.n} · {s.label.toLowerCase()}
+      </h2>
+      <p className="sec-title">{title}</p>
+      {lede && <p className="note-lede">{lede}</p>}
+    </header>
   );
 }
 
 function Checks({ items }: { items: Check[] }) {
-  return (
-    <ol className="ev-flow rv-settle">
-      {items.map((c) => (
-        <li key={c.call}>
-          <h3>
-            <span className="ev-flow-icon">
-              <HabitIcon name={c.icon} />
-            </span>
-            {c.call}
-          </h3>
-          <p>{c.why}</p>
-          <p className="ev-flow-where">{c.where}</p>
-        </li>
-      ))}
-    </ol>
-  );
+  return items.map((c) => (
+    <article className="note" data-check="" key={c.call}>
+      <Tick />
+      <h3>{c.call}</h3>
+      <p>{c.why}</p>
+      <p className="note-where">{c.where}</p>
+    </article>
+  ));
 }
 
 export default function Evals() {
@@ -171,25 +207,31 @@ export default function Evals() {
   const thrown = sum("facts_thrown");
 
   return (
-    <main>
-      <div className="mai evals-page loops-on-evals">
-        <Reveal immediate>
-          <header className="wr-head ev-wrap">
-            <Painting
+    <main className={`evals-page ${hand.variable}`}>
+      <ThreadSheets>
+        <Sheet
+          kind="open"
+          paper="legal"
+          seed={5}
+          slopes={[0, 46]}
+          drawing={
+            <Ink
               name="watch"
-              side="right"
               first
-              alt="A painted fire lookout tower above a pine forest, one person at the rail looking out through binoculars."
+              alt="Ballpoint drawing of a timber fire lookout seen from below, one person at the rail with binoculars. A red telephone wire runs through it."
             />
-            <span className="mai-kick rv-settle">How I check</span>
-            <h1 className="wr-title rv-settle">
-              How I know the AI I ship works.
+          }
+        >
+          <header className="sheet-open-text">
+            <span className="mai-kick">How I check</span>
+            <h1 className="wr-title">
+              How I know the AI I ship <span data-thread-start="">works.</span>
             </h1>
-            <p className="mai-sub rv-settle" style={{ marginInline: 0 }}>
+            <p className="mai-sub">
               Marked against the exam boards&apos; own standards, attacked before
               a student can, and a named person on every call that matters.
             </p>
-            <nav className="built-index ev-index" aria-label="On this page">
+            <nav className="built-index" aria-label="On this page">
               {SECTIONS.map((s) => (
                 <a key={s.id} href={`#${s.id}`}>
                   <span>{s.n}</span> {s.label}
@@ -197,102 +239,109 @@ export default function Evals() {
               ))}
             </nav>
           </header>
-        </Reveal>
+        </Sheet>
 
-        <Reveal>
-          <h2 id="model" className="mai-kick rv-settle">
-            {SECTIONS[0].n} · {SECTIONS[0].label.toLowerCase()}
-          </h2>
-          <p className="sec-title rv-settle">Checking the model.</p>
-        </Reveal>
-        <Reveal>
-          <div className="ev-wrap">
-            <Painting
+        <Sheet
+          id="model"
+          kind="draw"
+          paper="plain"
+          seed={29}
+          slopes={[46, -60]}
+          drawing={
+            <Ink
               name="marking"
-              side="right"
-              alt="A painted teacher at a wooden table under a tree, marking a tall stack of exam papers by hand."
+              alt="Ballpoint drawing of a teacher's desk from above, a hand marking a tall stack of exam papers. The red line is the ink from the pen."
             />
+          }
+        >
+          <p className="jot jot-model">what got checked?</p>
+        </Sheet>
+        <Sheet kind="notes" paper="grid" seed={43} slopes={[-60, 38]}>
+          <div className="notes" data-notes="">
+            <Head n={0} title="Checking the model." />
             <Checks items={MODEL} />
           </div>
-        </Reveal>
+        </Sheet>
 
-        <Reveal>
-          <h2 id="reviewer" className="mai-kick rv-settle">
-            {SECTIONS[1].n} · {SECTIONS[1].label.toLowerCase()}
-          </h2>
-          <p className="sec-title rv-settle">
-            Checking the person who checks it.
-          </p>
-        </Reveal>
-        <Reveal>
-          <div className="ev-wrap">
-            <Painting
+        <Sheet
+          id="reviewer"
+          kind="draw"
+          paper="legal"
+          seed={61}
+          slopes={[38, 52]}
+          drawing={
+            <Ink
               name="lifeguard"
-              side="left"
-              alt="A painted lifeguard on a tall white chair at the edge of a lake, watching a few swimmers."
+              alt="Ballpoint drawing of a lifeguard on a tall wooden chair, seen from behind, watching swimmers in a lake. The red line is a rope with floats."
             />
+          }
+        >
+          <p className="jot jot-reviewer">who decided?</p>
+        </Sheet>
+        <Sheet kind="notes" paper="plain" seed={83} slopes={[52, -44]}>
+          <div className="notes" data-notes="">
+            <Head n={1} title="Checking the person who checks it." />
             <Checks items={REVIEWER} />
           </div>
-        </Reveal>
+        </Sheet>
 
-        <Reveal>
-          <div id="me" className="anchor-target" />
-          <h2 id="agents" className="mai-kick rv-settle">
-            {SECTIONS[2].n} · {SECTIONS[2].label.toLowerCase()}
-          </h2>
-          <p className="sec-title rv-settle">
-            The same checks, on my own agents and on me.
-          </p>
-        </Reveal>
-        <Reveal>
-          <div className="ev-wrap">
-            <Painting
+        <Sheet
+          id="agents"
+          kind="draw"
+          paper="grid"
+          seed={97}
+          slopes={[-44, 50]}
+          drawing={
+            <Ink
               name="pond"
-              side="left"
-              alt="A painted figure crouched at the edge of a still pond, looking at their own reflection."
+              alt="Ballpoint drawing of a person crouched under a gnarled tree at the edge of a pond, looking at their own reflection. The red line is a fishing line."
             />
-            <p className="ev-flow-lede rv-settle">
-              I run four agents, called Cervo, that keep track of my work. They
-              read my mail and sessions, so they get the strictest rules.
-            </p>
-            <h3 className="loop-clock rv-settle">the rules they run under, in code</h3>
-            <ol className="ev-flow ev-rules rv-settle">
-              {rules(thrown, kept + thrown).map((r) => (
-                <li key={r}>{r}</li>
-              ))}
-            </ol>
+          }
+        >
+          <p className="jot jot-agents">what got rejected?</p>
+        </Sheet>
+        <Sheet kind="notes" paper="legal" seed={113} slopes={[50, 0]}>
+          <div className="notes" data-notes="">
+            <Head
+              n={2}
+              title="The same checks, on my own agents and on me."
+              lede="I run four agents, called Cervo, that keep track of my work. They read my mail and sessions, so they get the strictest rules."
+            />
+            {rules(thrown, kept + thrown).map((r, i) => (
+              <article className="note note-rule" data-check="" key={r}>
+                <Tick />
+                <h3 className="note-label">rule {String(i + 1).padStart(2, "0")}, in code</h3>
+                <p>{r}</p>
+              </article>
+            ))}
+            <article className="note" data-check="" id="me">
+              <Tick />
+              <span className="note-label">and on me</span>
+              <h3>
+                <a href="https://elliotjlt.github.io/crux/research.html">crux</a>
+              </h3>
+              <p>
+                I built crux to record the calls I make while a model types: what
+                I pushed back on, what I redirected, what I let through. Run on my
+                own sessions, the record came out thinner than I&apos;d assumed,
+                and thinnest on the moves that are hard to undo.
+              </p>
+            </article>
+            <article className="note" data-check="">
+              <Tick />
+              <span className="note-label">and on me</span>
+              <h3>The weekly note</h3>
+              <p>
+                Once a week my system writes a short note on how I&apos;ve actually
+                been working with AI, drawn from my sessions, and every new session
+                starts with it. When a line&apos;s wrong I correct it, and the
+                correction is kept.
+              </p>
+            </article>
           </div>
-        </Reveal>
-        <Reveal>
-          <h3 className="loop-clock rv-settle">and the checks on me</h3>
-          <div>
-            <ol className="ev-flow rv-settle">
-              <li>
-                <h3>
-                  <a href="https://elliotjlt.github.io/crux/research.html">crux</a>
-                </h3>
-                <p>
-                  I built crux to record the calls I make while a model types:
-                  what I pushed back on, what I redirected, what I let through.
-                  Run on my own sessions, the record came out thinner than
-                  I&apos;d assumed, and thinnest on the moves that are hard to
-                  undo.
-                </p>
-              </li>
-              <li>
-                <h3>The weekly note</h3>
-                <p>
-                  Once a week my system writes a short note on how I&apos;ve
-                  actually been working with AI, drawn from my sessions, and
-                  every new session starts with it. When a line&apos;s wrong I
-                  correct it, and the correction is kept.
-                </p>
-              </li>
-            </ol>
-          </div>
-        </Reveal>
-      </div>
-      <WrapTidy />
+          <span className="sheet-end" data-thread-end="" aria-hidden="true" />
+        </Sheet>
+      </ThreadSheets>
     </main>
   );
 }

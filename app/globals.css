@@ -55,6 +55,8 @@
      same near-black, so the hero is two colours; navy waits for the footer. */
   --band-bg: #d4b46c;
   --thread: #a8873a;
+  /* The marking pen: the line through /evals, and only there. */
+  --pen: #c8273c;
   --thread-ink: #85691f;
   --band-fg: #1d2420;
   --band-kick: #1d2420;
@@ -7910,144 +7912,406 @@ footer .foot-base a {
   color: var(--faint);
 }
 
-/* ============================================================ /evals paint
-   Each section is one surface: a painting floated to one side, and the
-   words flowing round the painted shape (shape-outside on a traced
-   polygon, lib/paintShapes.ts). No panels, no grid of cards. */
-.ev-wrap {
-  display: flow-root;
+/* =========================================================== /evals sheets
+   Torn sheets with ballpoint drawings, joined by one red pen line
+   (components/ThreadSheets). Stacked by default; side by side and panned by
+   the scroll on a wide screen. Paper is always light, in either theme, so
+   the sheets carry the light tokens with them. */
+.sheets {
+  --bg: #e4e2dd;
+  --paper: #ecebe7;
+  --ink: #1d2420;
+  --ink-2: #313934;
+  --muted: #59605a;
+  --line: #d0cdc6;
+  --kick: #8e2f4f;
+  --label: #9c4011;
+  --accent-ink: #22543a;
+  --sheet-plain: #ecebe7;
+  --sheet-legal: color-mix(in srgb, #ecebe7 74%, #f3df98);
+  --sheet-rule: color-mix(in srgb, transparent 84%, #1b3a6c);
+  --hand: var(--font-hand), cursive;
+  color: var(--ink);
+  overflow: clip;
 }
-/* No margins on the float: the traced shape is laid over the margin box,
-   so a margin would shift the wrap off the paint. shape-margin does the
-   spacing instead. */
-.ev-paint {
-  margin: 0;
-  width: min(54%, 640px);
-  shape-margin: 24px;
+:root[data-theme="dark"] .sheets {
+  --sheet-plain: #d0cdc6;
+  --sheet-legal: color-mix(in srgb, #d0cdc6 78%, #d4b46c);
+  --muted: #313934;
+  --label: #8e2f4f;
 }
-.ev-paint-right {
-  float: right;
+main.evals-page {
+  padding: 0;
 }
-.ev-paint-left {
-  float: left;
+.sheets-pen {
+  display: none;
 }
-.wr-head.ev-wrap .ev-paint {
-  width: min(56%, 700px);
+
+.sheet {
+  position: relative;
+  margin-top: -22px;
 }
-.paint-reveal {
+.sheet:first-child {
+  margin-top: 0;
+}
+.sheet-back,
+.sheet-rim,
+.sheet-face {
+  position: absolute;
+  inset: 0;
+}
+.sheet-back {
+  filter: drop-shadow(0 1px 2px rgba(27, 24, 17, 0.22))
+    drop-shadow(0 6px 14px rgba(27, 24, 17, 0.16));
+}
+.sheet-rim {
+  background: color-mix(in srgb, var(--sheet-plain) 60%, #fff);
+  clip-path: var(--rim-y);
+}
+.sheet-face {
+  overflow: hidden;
+  background-color: var(--sheet-plain);
+  clip-path: var(--face-y);
+}
+.sheet[data-paper="legal"] .sheet-face {
+  background-color: var(--sheet-legal);
+  background-image: repeating-linear-gradient(
+    transparent 0 35px,
+    var(--sheet-rule) 35px 36px
+  );
+}
+.sheet[data-paper="grid"] .sheet-face {
+  background-image: repeating-linear-gradient(
+      transparent 0 17px,
+      var(--sheet-rule) 17px 18px
+    ),
+    repeating-linear-gradient(
+      90deg,
+      transparent 0 17px,
+      var(--sheet-rule) 17px 18px
+    );
+}
+.sheet-notes[data-paper] .sheet-face {
+  --sheet-rule: color-mix(in srgb, transparent 92%, #1b3a6c);
+}
+/* An old fold down each sheet, and light falling off towards the edges. */
+.sheet-face::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+      90deg,
+      transparent 61.6%,
+      rgba(27, 24, 17, 0.06) 62%,
+      rgba(255, 255, 255, 0.28) 62.1%,
+      transparent 63.4%
+    ),
+    radial-gradient(
+      120% 90% at 40% 30%,
+      transparent 55%,
+      rgba(27, 24, 17, 0.07)
+    );
+  pointer-events: none;
+}
+
+.ink {
+  position: relative;
+  aspect-ratio: 1600 / 1195;
+}
+.ink img,
+.ink canvas {
+  position: absolute;
+  inset: 0;
   display: block;
   width: 100%;
-  height: auto;
-  overflow: visible;
+  height: 100%;
 }
-/* Hidden until the script takes over, so it doesn't flash finished and then
-   vanish. If the script never runs, it appears anyway after a beat. */
-.paint-reveal:not([data-ready]) {
-  opacity: 0;
-  animation: paint-fallback 0s 2.5s forwards;
+/* The faint outline waiting to be inked. Without the script, or if it
+   never starts, the finished drawing shows instead. */
+@media (prefers-reduced-motion: no-preference) {
+  .js .ink img {
+    opacity: 0.16;
+  }
+  .js .sheets:not([data-live]) .ink img {
+    animation: ink-fallback 0s 4s forwards;
+  }
 }
-@keyframes paint-fallback {
+@keyframes ink-fallback {
   to {
     opacity: 1;
   }
 }
 
-.ev-index {
-  margin-top: 36px;
-}
-.evals-page h2.mai-kick {
-  margin-top: 96px;
-  scroll-margin-top: 96px;
+.jot {
+  position: absolute;
+  z-index: 1;
+  margin: 0;
+  max-width: none;
+  font-family: var(--hand);
+  font-size: clamp(36px, 4vw, 58px); /* design-ok: handwriting on a drawing */
+  line-height: 1;
+  color: #1b3a6c;
+  transform: rotate(-3deg);
+  pointer-events: none;
 }
 
-.ev-flow {
-  list-style: none;
-  margin: 8px 0 0;
-  padding: 0;
+.sheet-open-text {
+  position: relative;
+  z-index: 1;
 }
-.ev-flow > li {
-  margin: 0 0 34px;
+.sheet .mai-kick {
+  margin: 0 0 14px;
 }
-/* Set by WrapTidy on a check that would run past the painting's bottom:
-   it stays a column beside the painting instead of finishing at the left
-   margin mid-sentence. */
-.ev-flow > li.ev-straddle {
-  display: flow-root;
+.sheet-open .mai-sub {
+  max-width: none;
+  margin: 0 0 24px;
+  color: var(--ink-2);
 }
-.ev-flow h3 {
+
+.note {
+  position: relative;
+}
+.note h3 {
   font-family: var(--serif);
-  font-size: 24px;
+  font-size: 20px;
   font-weight: 500;
   line-height: 1.25;
-  margin: 0 0 8px;
+  margin: 0 0 6px;
   color: var(--ink);
+  text-wrap: balance;
 }
-.ev-flow h3 a {
+.note h3 a {
   color: inherit;
   text-decoration: underline;
   text-decoration-thickness: 1px;
   text-underline-offset: 4px;
 }
-.ev-flow-icon {
-  display: inline-block;
-  vertical-align: -4px;
-  margin-right: 10px;
-  color: var(--accent-ink);
-}
-.ev-flow-icon .habit-icon {
-  width: 22px;
-  height: 22px;
-}
-.ev-flow p {
+.note p:not(.sec-title) {
   margin: 0;
   max-width: none;
-  font-size: 16px;
-  line-height: 1.55;
+  font-size: 15px;
+  line-height: 1.4;
   color: var(--muted);
+  text-wrap: pretty;
 }
-.ev-flow .ev-flow-where {
-  margin-top: 8px;
-  font-size: 14px;
+.note p.note-where {
+  margin-top: 6px;
+  font-size: 13px;
   color: var(--label);
 }
-.ev-flow-lede {
-  margin: 4px 0 22px;
-  font-size: 17px;
-  line-height: 1.55;
-  color: var(--ink-2);
-  max-width: none;
-}
-.ev-rules {
-  counter-reset: rule;
-  margin-bottom: 32px;
-}
-.ev-rules > li {
-  counter-increment: rule;
-  margin-bottom: 18px;
+.note p.note-lede,
+.note-rule p:not(.sec-title) {
   font-size: 16px;
-  line-height: 1.55;
   color: var(--ink-2);
 }
-.ev-rules > li::before {
-  content: counter(rule, decimal-leading-zero);
+.note .note-label {
+  display: block;
+  margin: 0 0 6px;
   font-family: var(--mono);
-  font-size: 12px;
+  font-size: 11px;
+  font-weight: 400;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
   color: var(--label);
-  margin-right: 12px;
-  vertical-align: 1px;
+}
+.note .sec-title {
+  margin: 0 0 14px;
+}
+.note-tick {
+  position: absolute;
+  top: -8px;
+  left: -40px;
+  width: 32px;
+  height: 32px;
+  overflow: visible;
+}
+.note-tick path {
+  fill: none;
+  stroke: var(--pen);
+  stroke-width: 3.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .js .note-tick path {
+    stroke-dasharray: 1 1.2;
+    stroke-dashoffset: 1.1;
+    transition: stroke-dashoffset 0.38s cubic-bezier(0.3, 0, 0.2, 1);
+  }
+  .js [data-on] .note-tick path {
+    stroke-dashoffset: 0;
+  }
 }
 
-@media (max-width: 760px) {
-  .ev-paint,
-  .ev-paint-right,
-  .ev-paint-left,
-  .wr-head.ev-wrap .ev-paint {
-    float: none;
-    width: 100%;
-    margin: 12px 0 24px;
+/* Stacked: phones, short windows and reduced motion. */
+@media not all and (min-width: 1100px) and (min-height: 660px) and (prefers-reduced-motion: no-preference) {
+  .sheet {
+    display: flex;
+    flex-direction: column;
+    padding: 56px max(26px, calc(50vw - 420px)) 64px;
   }
-  .evals-page h2.mai-kick {
-    margin-top: 64px;
+  .sheet-open {
+    padding-top: 116px;
+  }
+  .sheet-open,
+  .sheet-draw {
+    padding-bottom: min(76vw, 700px);
+  }
+  .sheet-draw {
+    padding-top: 40px;
+    scroll-margin-top: 0;
+  }
+  .sheet .ink {
+    position: absolute;
+    left: 50%;
+    bottom: 10px;
+    width: min(104vw, 920px);
+    transform: translateX(-50%);
+  }
+  .sheet-draw .jot {
+    position: relative;
+  }
+  .notes {
+    position: relative;
+    display: grid;
+    gap: 38px;
+    padding-left: 40px;
+  }
+  .note-head {
+    margin-left: -40px;
+  }
+}
+
+/* Room for the reading sizes on a taller window. */
+@media (min-height: 780px), (max-width: 1099px) {
+  .note h3:not(.note-label) {
+    font-size: 24px;
+  }
+  .note p:not(.sec-title) {
+    font-size: 16px;
+  }
+  .note p.note-where {
+    font-size: 14px;
+  }
+  .note p.note-lede,
+  .note-rule p:not(.sec-title) {
+    font-size: 17px;
+  }
+}
+
+/* Side by side. The same query is WIDE in ThreadSheets. */
+@media (min-width: 1100px) and (min-height: 660px) and (prefers-reduced-motion: no-preference) {
+  .sheets {
+    --sh: 100svh;
+    height: 700vh;
+  }
+  .sheets-stage {
+    position: sticky;
+    top: 0;
+    height: var(--sh);
+    overflow: clip;
+  }
+  .sheets-track {
+    display: flex;
+    width: max-content;
+    height: 100%;
+    will-change: transform;
+  }
+  .sheets-pen {
+    display: block;
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+  .sheet {
+    flex: none;
+    height: 100%;
+    margin: 0 0 0 -84px;
+  }
+  .sheet:first-child {
+    margin-left: -30px;
+  }
+  .sheet:last-child {
+    margin-right: -30px;
+  }
+  .sheet-rim {
+    clip-path: var(--rim-x);
+  }
+  .sheet-face {
+    clip-path: var(--face-x);
+  }
+  .sheet .ink {
+    position: absolute;
+    height: 104%;
+    top: -2%;
+    left: 50%;
+    transform: translateX(-50%);
+  }
+  .sheet-draw {
+    width: calc(var(--sh) * 1.24);
+  }
+  .sheet-open {
+    width: calc(100vw + 64px);
+  }
+  .sheet-open .ink {
+    height: auto;
+    width: min(calc(var(--sh) * 1.42), 74vw);
+    top: auto;
+    bottom: -2%;
+    left: auto;
+    right: 10px;
+    transform: none;
+  }
+  .sheet-open-text {
+    width: min(40vw, 560px);
+    padding: max(112px, 15vh) 0 0 max(56px, calc(50vw - 534px));
+    box-sizing: content-box;
+  }
+
+  .jot-model {
+    bottom: 5%;
+    left: 11%;
+  }
+  .jot-reviewer {
+    top: 22%;
+    right: 14%;
+  }
+  .jot-agents {
+    bottom: 2.5%;
+    left: 36%;
+  }
+
+  .sheet-notes {
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    padding: 40px 170px 40px 220px;
+  }
+  .sheet-notes:last-child {
+    padding-right: 102px;
+  }
+  .notes {
+    position: relative;
+    display: grid;
+    grid-auto-flow: column;
+    grid-template-rows: 1fr 1fr;
+    grid-auto-columns: 370px;
+    gap: 72px 84px;
+  }
+  .note:nth-child(odd) {
+    align-self: end;
+  }
+  .note-head {
+    margin-left: -40px;
+  }
+  .sheet-end {
+    position: relative;
+    flex: none;
+    width: 210px;
+    height: 190px;
+    margin-left: 70px;
   }
 }
 
