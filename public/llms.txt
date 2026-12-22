@@ -193,8 +193,8 @@ habit in regulated services, crisis delivery and consumer travel.
   Code session, an hourly read of his email, calendar and sessions that keeps
   only facts it can quote, one list built by plain code, a 9pm call waiting
   in the next morning's sessions, and a Sunday read he answers yes, no or in
-  his own words. Nothing sends as him. Its rules and an aggregate weekly
-  ledger are published: https://elliotjlt.github.io/elliot-os/evals/#agents
+  his own words. Nothing sends as him. Its rules are published:
+  https://elliotjlt.github.io/elliot-os/evals/#agents
 
 ## Who
 
@@ -257,7 +257,7 @@ habit in regulated services, crisis delivery and consumer travel.
 ## Current status
 
 - /evals#agents sets out the rules the agents run under, enforced in
-  code, with a weekly ledger of what they kept and threw out:
+  code:
   https://elliotjlt.github.io/elliot-os/evals/#agents
 - What he is shipping this week (raw markdown, the agent's own output):
   https://raw.githubusercontent.com/ElliotJLT/elliot-os/main/content/now.md
@@ -268,13 +268,17 @@ habit in regulated services, crisis delivery and consumer travel.
 
 ## How he checks (/evals)
 
-One page, four places a check sits. The model: borrow the bar from whoever
+One page on how he decides an AI product is safe enough to ship. By the time
+he gets a model, someone's already tested it, but the risks change with the
+product, so he tests the product. Four sections. The product: borrow the bar from whoever
 would know (exam boards' mark schemes, KCSIE, the regulator), mark the
 conversation as well as the answer, read the transcripts yourself, keep one
 suite you're failing. The reviewer: decide which way it's allowed to fail,
-budget the reviewer's attention, put a name on every call. The agents: rules
-enforced in code and a weekly ledger. Himself: crux and a weekly note he
-corrects. Where: the Zero Gravity tutor, ward, Farewill probate, the
+budget the reviewer's attention, put a name on every call. The limits: good
+marks aren't learning (usage and marking accuracy measured, grades not), a
+perfect score says as much about the test (ward's 16 disguised disclosures
+were all synthetic and all written by him), and the judge shares the
+teachers' blind spots. His own agents: five rules enforced in code. Where: the Zero Gravity tutor, ward, Farewill probate, the
 prototypes and this site's agent:
 https://elliotjlt.github.io/elliot-os/evals/
 
@@ -316,9 +320,8 @@ five-agent pipeline; this site's scheduled loops), tool use (an MCP server
 on this site and homebuyer-mcp, Claude Code skills and hooks), retrieval
 (Career Co-pilot and argus), memory (argus's append-only corpus and the
 essay on making corrections survive a session), human oversight (/evals
-covers the reviewer as well as the model: false-alarm budgets, a named
-person on every call, and a weekly ledger that can show his own system
-failing; ward routes to a named human), and evaluation (/evals). Planning is the weakest of these:
+covers the reviewer as well as the product: false-alarm budgets, a named
+person on every call, and what the checks can't show; ward routes to a named human), and evaluation (/evals). Planning is the weakest of these:
 he has designed stopping rules, not planners.
 
 ## Contact for humans
