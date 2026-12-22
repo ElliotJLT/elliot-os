@@ -1,8 +1,7 @@
 import { pageMeta } from "@/lib/meta";
-import { getLedger, type LedgerWeek } from "@/lib/ledger";
 import { Reenie_Beanie } from "next/font/google";
 import ThreadSheets from "../components/ThreadSheets";
-import { circle, underline } from "../components/inkMarks";
+import { underline } from "../components/inkMarks";
 import { INK_PIECES } from "@/lib/inkThreads";
 import { torn } from "@/lib/torn";
 
@@ -17,14 +16,14 @@ const hand = Reenie_Beanie({
 export const metadata = pageMeta({
   title: "How I check · Elliot Little",
   description:
-    "How I know the AI I ship works: the exam boards' own mark schemes, red-teaming before students do, and a named person on every call.",
+    "How I test AI products before they ship: the exam boards' own mark schemes, red-teaming before students do, a named person on every call, and what those checks can't tell me.",
   path: "/evals/",
 });
 
-// One question: how do I know the AI I ship works? The checks on the model
-// and on the person reviewing it lead; a short closing section applies the
-// same checks to the agents I run and to me. /loops and /now redirect to
-// #agents, and #me still lands on that section.
+// The question: is this product safe enough to ship? The checks on the
+// product and on the person reviewing it lead, then what those checks can't
+// tell me, then the rules my own agents run under. /loops and /now redirect
+// to #agents, and #me still lands on that section.
 //
 // Kept high level on purpose. The numbers live on /built, where each one has
 // its context; this page says how the work is done and who decides.
@@ -87,26 +86,40 @@ const REVIEWER: Check[] = [
   },
 ];
 
-// Rule 02 carries its own evidence: the running count of facts the checks
-// threw out, read from the ledger at build time so it stays current.
-const rules = (thrown: number, found: number) => [
+const LIMITS: Check[] = [
+  {
+    call: "Good marks aren't learning",
+    why: "Getting past papers right shows the tutor knows the syllabus. It doesn't show that a student knows it any better afterwards, and no eval I can run on the model will tell me.",
+    where: "Tutor: usage and marking accuracy measured, grades not.",
+    mark: "grades not",
+  },
+  {
+    call: "A perfect score says as much about the test",
+    why: "I wrote the disguised disclosures ward was tested on, and one person can only write cases so hard. So when it caught all of them, I took that as the test running out. The next set needs cases labelled by more than one person.",
+    where: "ward: 16 disguised disclosures, all synthetic, all caught.",
+    mark: "all synthetic",
+  },
+  {
+    call: "The judge shares our blind spots",
+    why: "The model that marks conversations is checked against teachers, so whatever the teachers miss, it misses too. It's why I still read transcripts.",
+    where: "Tutor: production sessions read and sorted into failure modes.",
+  },
+];
+
+const RULES = [
   "Nothing sends anything as me. The worst it can do is draft something and hand it to me.",
-  found > 0
-    ? `Every quote and number is checked against its source before it's written. If the source doesn't back it, it's thrown out: ${thrown.toLocaleString("en-GB")} of ${found.toLocaleString("en-GB")} so far.`
-    : "Every quote and number is checked against its source before it's written. If the source doesn't back it, it's thrown out and counted.",
+  "Every quote and number is checked against its source before it's written. If the source doesn't back it, it's thrown out.",
   "A model that reads text from strangers gets no tool that writes, sends or fetches.",
   "My corrections are stored as tests and replayed against the current model every week.",
-  "Each job has a pinned model and a daily spend cap. Haiku gates, Sonnet extracts, Opus synthesises.",
+  "Each job has a pinned model and a daily spend cap.",
 ];
 
 const SECTIONS = [
-  { id: "model", n: "01", label: "The model" },
+  { id: "model", n: "01", label: "The product" },
   { id: "reviewer", n: "02", label: "The reviewer" },
-  { id: "agents", n: "03", label: "My own agents" },
+  { id: "limits", n: "03", label: "The limits" },
+  { id: "agents", n: "04", label: "My own agents" },
 ];
-
-// The fact checks started on 5 Oct 2026; earlier weeks didn't count them.
-const COUNTED_FROM = "2026-10-05";
 
 const basePath = process.env.BASE_PATH || "";
 
@@ -176,25 +189,19 @@ function Ink({ name, alt, first }: { name: string; alt: string; first?: boolean 
 // A pen mark laid over the words it belongs to, stretched to fit them. As a
 // background on the words' own span, so translating the page can't lose it.
 const PEN = "#c8273c"; // --pen; a background image can't read a token
-const MARKS = {
-  under: underline({ left: 6, right: 194, top: 0, bottom: 34 }),
-  round: circle({ left: 18, right: 182, top: 2, bottom: 38 }),
-};
+const UNDER = underline({ left: 6, right: 194, top: 0, bottom: 34 });
 const markImage = (d: string) =>
   `url("data:image/svg+xml,${encodeURIComponent(
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 40" preserveAspectRatio="none"><path d="${d}" fill="none" stroke="${PEN}" stroke-width="2" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>`,
   )}")`;
 
-function Marked({ text, mark, kind = "under" }: { text: string; mark?: string; kind?: keyof typeof MARKS }) {
+function Marked({ text, mark }: { text: string; mark?: string }) {
   const at = mark ? text.indexOf(mark) : -1;
   if (!mark || at < 0) return text;
   return (
     <>
       {text.slice(0, at)}
-      <span
-        className={`pen-mark pen-${kind}`}
-        style={{ "--mark": markImage(MARKS[kind]) } as React.CSSProperties}
-      >
+      <span className="pen-mark" style={{ "--mark": markImage(UNDER) } as React.CSSProperties}>
         {mark}
       </span>
       {text.slice(at + mark.length)}
@@ -203,10 +210,17 @@ function Marked({ text, mark, kind = "under" }: { text: string; mark?: string; k
 }
 
 // The low drawings along the foot of the notes, each standing under a
-// column: `col` is the column, counted from the heading's.
-function Frieze({ items }: { items: { name: keyof typeof INK_PIECES; col: number; span?: number }[] }) {
+// column: `col` is the column, counted from the heading's. A herd ignores the
+// columns and spreads along the foot.
+function Frieze({
+  items,
+  herd,
+}: {
+  items: { name: keyof typeof INK_PIECES; col?: number; span?: number }[];
+  herd?: boolean;
+}) {
   return (
-    <div className="frieze" aria-hidden="true">
+    <div className={`frieze${herd ? " frieze-herd" : ""}`} aria-hidden="true">
       {items.map(({ name, col, span = 1 }) => {
         const [w, h] = INK_PIECES[name];
         return (
@@ -214,7 +228,7 @@ function Frieze({ items }: { items: { name: keyof typeof INK_PIECES; col: number
             key={name}
             className="ink"
             data-ink={name}
-            style={{ aspectRatio: `${w} / ${h}`, gridColumn: `${col} / span ${span}`, "--ratio": w / h } as React.CSSProperties}
+            style={{ aspectRatio: `${w} / ${h}`, gridColumn: col && `${col} / span ${span}`, "--ratio": w / h } as React.CSSProperties}
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={`${basePath}/evals/ink-${name}.webp`} alt="" width={w} height={h} loading="lazy" decoding="async" />
@@ -234,6 +248,15 @@ function Tick() {
   );
 }
 
+// The limits aren't passed, so the pen queries them instead of ticking.
+function Query() {
+  return (
+    <svg className="note-tick" viewBox="0 0 30 30" aria-hidden="true">
+      <path pathLength={1} d="M8 9.5C8.4 4.4 13 2.6 17 3.8c4.6 1.4 5.2 6.4 2 9.4-2.6 2.4-4.6 3.6-4.7 7.6M14 26.2l.5.5" />
+    </svg>
+  );
+}
+
 function Head({ n, title, lede }: { n: number; title: string; lede?: string }) {
   const s = SECTIONS[n];
   return (
@@ -247,10 +270,10 @@ function Head({ n, title, lede }: { n: number; title: string; lede?: string }) {
   );
 }
 
-function Checks({ items }: { items: Check[] }) {
+function Checks({ items, open }: { items: Check[]; open?: boolean }) {
   return items.map((c) => (
     <article className="note" data-check="" key={c.call}>
-      <Tick />
+      {open ? <Query /> : <Tick />}
       <h3>{c.call}</h3>
       <p>
         <Marked text={c.why} mark={c.mark} />
@@ -263,15 +286,6 @@ function Checks({ items }: { items: Check[] }) {
 }
 
 export default function Evals() {
-  const weeks = getLedger().weeks.filter(
-    (w) => w.week_of >= COUNTED_FROM && w.ticks !== undefined,
-  );
-  const sum = (k: keyof LedgerWeek) =>
-    weeks.reduce((n, w) => n + (Number(w[k]) || 0), 0);
-  const kept = sum("facts_kept");
-  const thrown = sum("facts_thrown");
-  const tally = `${thrown.toLocaleString("en-GB")} of ${(kept + thrown).toLocaleString("en-GB")}`;
-
   return (
     <main className={`evals-page ${hand.variable}`}>
       <ThreadSheets sections={SECTIONS}>
@@ -291,11 +305,13 @@ export default function Evals() {
           <header className="sheet-open-text">
             <span className="mai-kick">How I check</span>
             <h1 className="wr-title">
-              How I know the AI I ship <span data-thread-start="">works.</span>
+              How I decide an AI product is safe enough to{" "}
+              <span data-thread-start="">ship.</span>
             </h1>
             <p className="mai-sub">
-              Marked against the exam boards&apos; own standards, attacked before
-              a student can, and a named person on every call that matters.
+              By the time I get a model, someone&apos;s already tested it, but not
+              inside a tutor that a sixteen-year-old is using alone at 11pm. The
+              risks change with the product, so I test the product.
             </p>
             <nav className="built-index" aria-label="On this page">
               {SECTIONS.map((s) => (
@@ -324,7 +340,7 @@ export default function Evals() {
         </Sheet>
         <Sheet kind="notes" paper="grid" seed={43} slopes={[-60, 38]}>
           <div className="notes" data-notes="">
-            <Head n={0} title="Checking the model." />
+            <Head n={0} title="Checking the product." />
             <Checks items={MODEL} />
           </div>
           <Frieze items={[{ name: "rule", col: 1, span: 2 }, { name: "dividers", col: 3 }]} />
@@ -353,12 +369,21 @@ export default function Evals() {
           <Frieze items={[{ name: "telephone", col: 1, span: 2 }]} />
         </Sheet>
 
+        <Sheet id="limits" kind="notes" paper="legal" seed={71} slopes={[-44, 40]}>
+          <div className="notes" data-notes="">
+            <Head n={2} title="What the checks can't tell me." />
+            <Checks items={LIMITS} open />
+          </div>
+          {/* The rule again, running out. */}
+          <Frieze items={[{ name: "unfinished", col: 1, span: 2 }]} />
+        </Sheet>
+
         <Sheet
           id="agents"
           kind="draw"
           paper="grid"
           seed={97}
-          slopes={[-44, 50]}
+          slopes={[40, 50]}
           drawing={
             <Ink
               name="pond"
@@ -368,56 +393,23 @@ export default function Evals() {
         >
           <p className="jot jot-agents">what got rejected?</p>
         </Sheet>
-        <Sheet kind="notes" paper="legal" seed={113} slopes={[50, 0]}>
+        <Sheet id="me" kind="notes" paper="legal" seed={113} slopes={[50, 0]}>
           <div className="notes" data-notes="">
             <Head
-              n={2}
-              title="The same checks, on my own agents and on me."
+              n={3}
+              title="The same checks, on my own agents."
               lede="I run four agents, called Cervo, that keep track of my work. They read my mail and sessions, so they get the strictest rules."
             />
-            {rules(thrown, kept + thrown).map((r, i) => (
+            {RULES.map((r, i) => (
               <article className="note note-rule" data-check="" key={r}>
                 <Tick />
                 <h3 className="note-label">rule {String(i + 1).padStart(2, "0")}, in code</h3>
-                <p>
-                  <Marked text={r} mark={tally} kind="round" />
-                </p>
+                <p>{r}</p>
               </article>
             ))}
-            <article className="note" data-check="" id="me">
-              <Tick />
-              <span className="note-label">and on me</span>
-              <h3>
-                <a href="https://elliotjlt.github.io/crux/research.html">crux</a>
-              </h3>
-              <p>
-                I built crux to record the calls I make while a model types: what
-                I pushed back on, what I redirected, what I let through. Run on my
-                own sessions, the record came out thinner than I&apos;d assumed,
-                and thinnest on the moves that are hard to undo.
-              </p>
-            </article>
-            <article className="note" data-check="">
-              <Tick />
-              <span className="note-label">and on me</span>
-              <h3>The weekly note</h3>
-              <p>
-                Once a week my system writes a short note on how I&apos;ve actually
-                been working with AI, drawn from my sessions, and every new session
-                starts with it. When a line&apos;s wrong I correct it, and the
-                correction is kept.
-              </p>
-            </article>
           </div>
           {/* Four deer for the four agents: a cervo is a deer. */}
-          <Frieze
-            items={[
-              { name: "deer-1", col: 1 },
-              { name: "deer-2", col: 2 },
-              { name: "deer-3", col: 3 },
-              { name: "deer-4", col: 4 },
-            ]}
-          />
+          <Frieze herd items={[{ name: "deer-1" }, { name: "deer-2" }, { name: "deer-3" }, { name: "deer-4" }]} />
           <span className="sheet-end" data-thread-end="" aria-hidden="true" />
         </Sheet>
       </ThreadSheets>

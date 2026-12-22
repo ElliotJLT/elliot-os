@@ -8107,9 +8107,6 @@ main.evals-page {
   background: var(--mark) center / 100% 100% no-repeat;
   pointer-events: none;
 }
-.pen-round::after {
-  inset: -0.42em -0.6em -0.5em;
-}
 @media (prefers-reduced-motion: no-preference) {
   .js .pen-mark::after {
     clip-path: inset(0 100% 0 0);
@@ -8369,6 +8366,10 @@ main.evals-page {
     padding: max(112px, 15vh) 0 0 max(56px, calc(50vw - 534px));
     box-sizing: content-box;
   }
+  /* Two by two: four pills in a row would run into the trees. */
+  .sheet-open-text .built-index {
+    max-width: 320px;
+  }
 
   .jot-model {
     bottom: 5%;
@@ -8420,6 +8421,15 @@ main.evals-page {
   .frieze .ink {
     height: clamp(96px, var(--foot), 380px);
     max-width: none;
+  }
+  .frieze-herd {
+    display: flex;
+    justify-content: space-between;
+    gap: 0;
+    width: 1278px;
+  }
+  .frieze-herd .ink {
+    flex: none;
   }
   /* It stands under the longest note. */
   .frieze [data-ink="rule"] {

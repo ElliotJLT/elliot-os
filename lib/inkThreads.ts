@@ -12,6 +12,7 @@ export const INK_THREADS = {
 export const INK_PIECES = {
   "rule": [1295, 420],
   "dividers": [400, 420],
+  "unfinished": [1696, 420],
   "telephone": [1514, 420],
   "deer-1": [383, 420],
   "deer-2": [252, 420],

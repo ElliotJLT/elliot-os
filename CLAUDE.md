@@ -74,7 +74,8 @@ before shipping.
   nowhere else) runs through every drawing, hatches it in and ticks each
   check; nothing on a sheet is hidden behind a hover. The pen also goes back
   over evidence, one short phrase per check at most (`mark` in the page's
-  data): underline a result, circle the thrown-out tally, never a heading.
+  data): underline a result, never a heading. The limits get a query mark
+  instead of a tick, because nothing there has passed.
   Each notes sheet has a low drawing along its foot that means something in
   the text above it (the four deer are the four Cervo agents). Paper stays light in
   dark mode. The handwriting face is only for the three jottings, which are
@@ -169,7 +170,7 @@ before shipping.
 ## Layout
 
 - `app/` routes: `/`, `/built`, `/writing`, `/evals` (how I check: the
-  model, the reviewer, then my own agents and me). `/loops`, `/now` and `/next` are
+  product, the reviewer, the limits, then my own agents). `/loops`, `/now` and `/next` are
   static redirects in `public/` to `/evals#agents`
 - `app/components/work.ts` every story on /built, read by `DiscGallery.tsx`
 - `lib/` build-time readers (GitHub API, content, loops, evals)

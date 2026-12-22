@@ -331,15 +331,18 @@ export default function ThreadSheets({
         route.push(...part);
         joins.push(part[0].x, part[part.length - 1].x);
 
-        const notes = d.el.closest("section")?.nextElementSibling;
-        const list = notes?.querySelector("[data-notes]");
-        if (!list) return;
-        // Between the two rows of notes, rising and falling like handwriting.
-        const n = box(list);
-        const mid = n.y + n.h / 2;
-        const waves = Math.max(2, Math.round(n.w / 210));
-        for (let k = 0; k <= waves; k++) {
-          route.push({ x: n.x + (n.w * k) / waves, y: mid + (k % 2 ? -7 : 7) });
+        // Then every notes sheet up to the next drawing, between its two rows,
+        // rising and falling like handwriting.
+        let sheet = d.el.closest("section")!.nextElementSibling;
+        for (; sheet; sheet = sheet.nextElementSibling) {
+          const list = sheet.querySelector("[data-notes]");
+          if (!list) break;
+          const n = box(list);
+          const mid = n.y + n.h / 2;
+          const waves = Math.max(2, Math.round(n.w / 210));
+          for (let k = 0; k <= waves; k++) {
+            route.push({ x: n.x + (n.w * k) / waves, y: mid + (k % 2 ? -7 : 7) });
+          }
         }
       });
 

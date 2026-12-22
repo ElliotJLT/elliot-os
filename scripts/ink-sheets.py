@@ -91,6 +91,7 @@ for name, (take, via) in PICKS.items():
 PIECES = {
     "rule": ("rule", 1, 0.0, 0.76, 420),
     "dividers": ("rule", 1, 0.765, 1.0, 420),
+    "unfinished": ("rule", 2, 0.0, 1.0, 420),
     "telephone": ("telephone", 2, 0.0, 1.0, 420),
     "deer-1": ("deer", 1, 0.0, 0.318, 420),
     "deer-2": ("deer", 1, 0.318, 0.513, 420),
