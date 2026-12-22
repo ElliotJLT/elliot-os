@@ -10,8 +10,8 @@ import { INK_THREADS } from "@/lib/inkThreads";
  * across them. The line runs ahead of you: it is the telephone wire in one
  * drawing, the marking pen in the next, then a rope, then a fishing line.
  * Each drawing starts as a faint outline and is hatched in where the line
- * has been, and each check gets its tick as the line reaches it. Moving the
- * pointer over a drawing inks it in by hand.
+ * has been, and each check gets its tick, and its evidence marked, as the line
+ * reaches it. Moving the pointer over a drawing inks it in by hand.
  *
  * On phones, short windows and with reduced motion the same sheets stack
  * and scroll normally. The markup is the page's own (app/evals/page.tsx);
@@ -42,6 +42,7 @@ type Stroke = {
   /** When it began drawing; 0 is not yet, -1 is finished. */
   t: number;
 };
+type Section = { id: string; n: string; label: string };
 type Drawing = {
   el: HTMLElement;
   img: HTMLImageElement;
@@ -72,6 +73,26 @@ function rng(seed: number) {
 function hatch(w: number, h: number, thread: Pt[], seed: number): Stroke[] {
   const r = rng(seed);
   const out: Stroke[] = [];
+  const add = (cx: number, cy: number, half: number, wide: number, lag: number) => {
+    let ty = thread.length ? h / 2 : h;
+    for (const p of thread) {
+      if (p.x >= cx) {
+        ty = p.y;
+        break;
+      }
+    }
+    const flip = out.length % 2 ? 1 : -1;
+    out.push({
+      x0: cx - dx * half * flip,
+      y0: cy - dy * half * flip,
+      x1: cx + dx * half * flip,
+      y1: cy + dy * half * flip,
+      bend: (r() - 0.5) * 10,
+      w: wide,
+      start: cx + Math.abs(cy - ty) * 0.45 + r() * 90 + lag,
+      t: 0,
+    });
+  };
   const gap = 9;
   const len = 120;
   const slant = -0.62;
@@ -81,25 +102,10 @@ function hatch(w: number, h: number, thread: Pt[], seed: number): Stroke[] {
     for (let x = -len; x < w + len; x += gap) {
       const cx = x + (r() - 0.5) * 8;
       const cy = y + (r() - 0.5) * 30;
-      const half = len * (0.52 + r() * 0.3);
-      let ty = h / 2;
-      for (const p of thread) {
-        if (p.x >= cx) {
-          ty = p.y;
-          break;
-        }
-      }
-      const flip = out.length % 2 ? 1 : -1;
-      out.push({
-        x0: cx - dx * half * flip,
-        y0: cy - dy * half * flip,
-        x1: cx + dx * half * flip,
-        y1: cy + dy * half * flip,
-        bend: (r() - 0.5) * 10,
-        w: gap + 3 + r() * 5,
-        start: cx + Math.abs(cy - ty) * 0.45 + r() * 90,
-        t: 0,
-      });
+      add(cx, cy, len * (0.52 + r() * 0.3), gap + 3 + r() * 5, 90);
+      // Thin, quick strokes go down first, so the leading edge reads as a
+      // ballpoint feeling its way and not as a marker filling in.
+      add(cx + r() * gap, cy + (r() - 0.5) * 60, len * (0.3 + r() * 0.5), 1.6 + r() * 1.6, -r() * 130);
     }
   }
   return out;
@@ -115,6 +121,7 @@ function furthest(line: Pt[]) {
 /** A smooth curve through the points, as closely spaced points. */
 function smooth(pts: Pt[], steps = 6): Pt[] {
   const out: Pt[] = [];
+  if (!pts.length) return out;
   for (let i = 0; i < pts.length - 1; i++) {
     const a = pts[Math.max(0, i - 1)];
     const b = pts[i];
@@ -183,10 +190,17 @@ function ease(line: Pt[], joins: number[], reachPx = 130): Pt[] {
   return pts;
 }
 
-export default function ThreadSheets({ children }: { children: React.ReactNode }) {
+export default function ThreadSheets({
+  sections,
+  children,
+}: {
+  sections: Section[];
+  children: React.ReactNode;
+}) {
   const outerRef = useRef<HTMLDivElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
   const penRef = useRef<HTMLCanvasElement>(null);
+  const indexRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     const outer = outerRef.current;
@@ -209,6 +223,8 @@ export default function ThreadSheets({ children }: { children: React.ReactNode }
     let line: Pt[] = [];
     let reach: number[] = []; // furthest right the line has been, per point
     let checkAt: number[] = [];
+    const jumps = Array.from(indexRef.current?.querySelectorAll("a") ?? []);
+    let jumpAt: number[] = [];
     let tip = 0; // where the line's tip is, eased
     let last = 0;
     let frame = 0;
@@ -276,7 +292,8 @@ export default function ThreadSheets({ children }: { children: React.ReactNode }
       drawings.forEach((d, i) => {
         const b = box(d.el);
         const name = d.el.dataset.ink as keyof typeof INK_THREADS;
-        const local = INK_THREADS[name].map(([x, y]) => ({ x: x * b.w, y: y * b.h }));
+        const traced: number[][] = INK_THREADS[name] ?? [];
+        const local = traced.map(([x, y]) => ({ x: x * b.w, y: y * b.h }));
         d.left = b.x;
         if (d.w !== b.w || d.h !== b.h) {
           const old = d.strokes;
@@ -285,7 +302,7 @@ export default function ThreadSheets({ children }: { children: React.ReactNode }
           d.strokes = hatch(b.w, b.h, local, 11 + i * 17);
           d.line = smooth(local);
           d.reach = furthest(d.line);
-          d.scale = Math.min(1600 / b.w, Math.min(1.75, dpr));
+          d.scale = Math.min(d.img.width / b.w, Math.min(1.75, dpr));
           for (const c of [d.canvas, d.mask]) {
             c.width = Math.round(b.w * d.scale);
             c.height = Math.round(b.h * d.scale);
@@ -296,7 +313,7 @@ export default function ThreadSheets({ children }: { children: React.ReactNode }
           d.done = false;
         }
 
-        if (!pinned) return;
+        if (!pinned || !local.length) return;
         // Only the part of the line on this sheet: past the torn edges the
         // neighbouring sheet has it. The tower's wire swings in from the
         // headline, clear of the words under it.
@@ -342,6 +359,7 @@ export default function ThreadSheets({ children }: { children: React.ReactNode }
         line = ease(smooth(route), joins);
         reach = furthest(line);
         checkAt = checks.map((c) => box(c).x + 40);
+        jumpAt = sections.map((s) => box(document.getElementById(s.id)!).x);
         pen.width = Math.round(vw * dpr);
         pen.height = Math.round(track.offsetHeight * dpr);
       }
@@ -399,6 +417,11 @@ export default function ThreadSheets({ children }: { children: React.ReactNode }
       let busy = false;
       let touched = false;
       let left = 0;
+      // Only the patch being worked on is put back together each frame.
+      let x0 = Infinity;
+      let y0 = Infinity;
+      let x1 = -Infinity;
+      let y1 = -Infinity;
       for (const s of d.strokes) {
         if (s.t === -1) continue;
         if (s.t === 0 && at >= s.start) s.t = now;
@@ -421,17 +444,34 @@ export default function ThreadSheets({ children }: { children: React.ReactNode }
         m.quadraticCurveTo(qx, qy, qx + (rx - qx) * e, qy + (ry - qy) * e);
         m.stroke();
         touched = true;
+        x0 = Math.min(x0, s.x0, s.x1);
+        x1 = Math.max(x1, s.x0, s.x1);
+        y0 = Math.min(y0, s.y0, s.y1);
+        y1 = Math.max(y1, s.y0, s.y1);
         if (p >= 1) s.t = -1;
         else busy = true;
       }
       if (touched) {
+        const k = d.scale;
+        const pad = 24;
+        // The stacked line is drawn over the whole drawing, so redo it all.
+        const whole = !pinned && d.line.length > 0;
+        const px = whole ? 0 : Math.max(0, Math.floor((x0 - pad) * k));
+        const py = whole ? 0 : Math.max(0, Math.floor((y0 - pad) * k));
+        const pw = (whole ? d.canvas.width : Math.min(d.canvas.width, Math.ceil((x1 + pad) * k))) - px;
+        const ph = (whole ? d.canvas.height : Math.min(d.canvas.height, Math.ceil((y1 + pad) * k))) - py;
+        c.save();
+        c.beginPath();
+        c.rect(px, py, Math.max(0, pw), Math.max(0, ph));
+        c.clip();
         c.globalCompositeOperation = "copy";
         c.drawImage(d.mask, 0, 0);
         c.globalCompositeOperation = "source-in";
         // With reduced motion the finished drawing is already showing.
         if (still) c.clearRect(0, 0, d.canvas.width, d.canvas.height);
         else c.drawImage(d.img, 0, 0, d.canvas.width, d.canvas.height);
-        if (!pinned) drawLocal(d, c, at);
+        c.restore();
+        if (!pinned && d.line.length) drawLocal(d, c, at);
       }
       if (!busy && !left) d.done = true;
       return busy;
@@ -463,6 +503,16 @@ export default function ThreadSheets({ children }: { children: React.ReactNode }
         checks.forEach((c, i) => {
           if (tip >= checkAt[i]) c.dataset.on = "";
         });
+        // Which section is being read: the last one past the middle.
+        let here = -1;
+        jumpAt.forEach((at, i) => {
+          if (at <= x + vw * 0.5) here = i;
+        });
+        jumps.forEach((a, i) => {
+          if (i === here) a.setAttribute("aria-current", "true");
+          else a.removeAttribute("aria-current");
+        });
+        indexRef.current?.toggleAttribute("data-show", x > vw * 0.4);
       } else {
         for (const d of drawings) {
           const r = d.el.getBoundingClientRect();
@@ -566,6 +616,13 @@ export default function ThreadSheets({ children }: { children: React.ReactNode }
           {children}
         </div>
         <canvas className="sheets-pen" ref={penRef} aria-hidden="true" />
+        <nav className="built-index sheets-index" ref={indexRef} aria-label="Sections">
+          {sections.map((s) => (
+            <a key={s.id} href={`#${s.id}`}>
+              <span>{s.n}</span> {s.label}
+            </a>
+          ))}
+        </nav>
       </div>
     </div>
   );

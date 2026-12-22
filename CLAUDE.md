@@ -72,7 +72,11 @@ before shipping.
   and panned by the scroll from 1100px wide and 660px tall, stacked
   otherwise and with reduced motion. One red pen line (`--pen`, used
   nowhere else) runs through every drawing, hatches it in and ticks each
-  check; nothing on a sheet is hidden behind a hover. Paper stays light in
+  check; nothing on a sheet is hidden behind a hover. The pen also goes back
+  over evidence, one short phrase per check at most (`mark` in the page's
+  data): underline a result, circle the thrown-out tally, never a heading.
+  Each notes sheet has a low drawing along its foot that means something in
+  the text above it (the four deer are the four Cervo agents). Paper stays light in
   dark mode. The handwriting face is only for the three jottings, which are
   the question under the themes. Drawings come from `scripts/gen-ink.mjs`
   (Gemini), then `scripts/ink-sheets.py` lifts the red line off and traces

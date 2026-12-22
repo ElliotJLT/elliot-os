@@ -2,6 +2,8 @@ import { pageMeta } from "@/lib/meta";
 import { getLedger, type LedgerWeek } from "@/lib/ledger";
 import { Reenie_Beanie } from "next/font/google";
 import ThreadSheets from "../components/ThreadSheets";
+import { circle, underline } from "../components/inkMarks";
+import { INK_PIECES } from "@/lib/inkThreads";
 import { torn } from "@/lib/torn";
 
 // The jottings on the drawings, and nothing else on the site.
@@ -31,6 +33,8 @@ type Check = {
   call: string;
   why: string;
   where: string;
+  /** The words in `why` or `where` the pen goes back to: the evidence. */
+  mark?: string;
 };
 
 const MODEL: Check[] = [
@@ -53,11 +57,13 @@ const MODEL: Check[] = [
     call: "Attack it before a student does",
     why: "The failure that hurts is rarely a wrong fact. In a tutor it's a student talking the model into the answer. In safeguarding it's a disclosure worded to slip past the filter. So I red-team for those first, with cases written to break the rubric.",
     where: "Tutor: red-teamed against the Socratic spec. ward: a held-out red-team set, all 16 disguised disclosures caught, against one for keywords.",
+    mark: "all 16 disguised disclosures caught",
   },
   {
     call: "Keep one suite you're failing",
     why: "A regression suite should stay green. A second one you mostly fail shows where to go next. If everything passes, you've stopped learning.",
     where: "This site: its agent's suite failed half its cases on the first run, and CI now blocks any change that breaks it.",
+    mark: "failed half its cases",
   },
 ];
 
@@ -66,6 +72,7 @@ const REVIEWER: Check[] = [
     call: "Decide which way it's allowed to fail",
     why: "Every model gets something wrong, so the product call is which kind of wrong you design for. In safeguarding that meant catching everything first, then cutting the noise.",
     where: "Tutor and ward: recall first, then precision.",
+    mark: "recall first",
   },
   {
     call: "Budget the reviewer's attention",
@@ -76,6 +83,7 @@ const REVIEWER: Check[] = [
     call: "Put a name on every call",
     why: "Code can check a rule, but it can't own the outcome. Every decision that reaches a person carries their name and a reason.",
     where: "Nursing prototype: a named clinician records each change. Lease prototype: the lawyer decides whether the wording holds.",
+    mark: "their name and a reason",
   },
 ];
 
@@ -165,6 +173,59 @@ function Ink({ name, alt, first }: { name: string; alt: string; first?: boolean 
   );
 }
 
+// A pen mark laid over the words it belongs to, stretched to fit them. As a
+// background on the words' own span, so translating the page can't lose it.
+const PEN = "#c8273c"; // --pen; a background image can't read a token
+const MARKS = {
+  under: underline({ left: 6, right: 194, top: 0, bottom: 34 }),
+  round: circle({ left: 18, right: 182, top: 2, bottom: 38 }),
+};
+const markImage = (d: string) =>
+  `url("data:image/svg+xml,${encodeURIComponent(
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 40" preserveAspectRatio="none"><path d="${d}" fill="none" stroke="${PEN}" stroke-width="2" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>`,
+  )}")`;
+
+function Marked({ text, mark, kind = "under" }: { text: string; mark?: string; kind?: keyof typeof MARKS }) {
+  const at = mark ? text.indexOf(mark) : -1;
+  if (!mark || at < 0) return text;
+  return (
+    <>
+      {text.slice(0, at)}
+      <span
+        className={`pen-mark pen-${kind}`}
+        style={{ "--mark": markImage(MARKS[kind]) } as React.CSSProperties}
+      >
+        {mark}
+      </span>
+      {text.slice(at + mark.length)}
+    </>
+  );
+}
+
+// The low drawings along the foot of the notes, each standing under a
+// column: `col` is the column, counted from the heading's.
+function Frieze({ items }: { items: { name: keyof typeof INK_PIECES; col: number; span?: number }[] }) {
+  return (
+    <div className="frieze" aria-hidden="true">
+      {items.map(({ name, col, span = 1 }) => {
+        const [w, h] = INK_PIECES[name];
+        return (
+          <div
+            key={name}
+            className="ink"
+            data-ink={name}
+            style={{ aspectRatio: `${w} / ${h}`, gridColumn: `${col} / span ${span}`, "--ratio": w / h } as React.CSSProperties}
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={`${basePath}/evals/ink-${name}.webp`} alt="" width={w} height={h} loading="lazy" decoding="async" />
+            <canvas />
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 function Tick() {
   return (
     <svg className="note-tick" viewBox="0 0 30 30" aria-hidden="true">
@@ -191,8 +252,12 @@ function Checks({ items }: { items: Check[] }) {
     <article className="note" data-check="" key={c.call}>
       <Tick />
       <h3>{c.call}</h3>
-      <p>{c.why}</p>
-      <p className="note-where">{c.where}</p>
+      <p>
+        <Marked text={c.why} mark={c.mark} />
+      </p>
+      <p className="note-where">
+        <Marked text={c.where} mark={c.mark} />
+      </p>
     </article>
   ));
 }
@@ -205,10 +270,11 @@ export default function Evals() {
     weeks.reduce((n, w) => n + (Number(w[k]) || 0), 0);
   const kept = sum("facts_kept");
   const thrown = sum("facts_thrown");
+  const tally = `${thrown.toLocaleString("en-GB")} of ${(kept + thrown).toLocaleString("en-GB")}`;
 
   return (
     <main className={`evals-page ${hand.variable}`}>
-      <ThreadSheets>
+      <ThreadSheets sections={SECTIONS}>
         <Sheet
           kind="open"
           paper="legal"
@@ -261,6 +327,7 @@ export default function Evals() {
             <Head n={0} title="Checking the model." />
             <Checks items={MODEL} />
           </div>
+          <Frieze items={[{ name: "rule", col: 1, span: 2 }, { name: "dividers", col: 3 }]} />
         </Sheet>
 
         <Sheet
@@ -283,6 +350,7 @@ export default function Evals() {
             <Head n={1} title="Checking the person who checks it." />
             <Checks items={REVIEWER} />
           </div>
+          <Frieze items={[{ name: "telephone", col: 1, span: 2 }]} />
         </Sheet>
 
         <Sheet
@@ -311,7 +379,9 @@ export default function Evals() {
               <article className="note note-rule" data-check="" key={r}>
                 <Tick />
                 <h3 className="note-label">rule {String(i + 1).padStart(2, "0")}, in code</h3>
-                <p>{r}</p>
+                <p>
+                  <Marked text={r} mark={tally} kind="round" />
+                </p>
               </article>
             ))}
             <article className="note" data-check="" id="me">
@@ -339,6 +409,15 @@ export default function Evals() {
               </p>
             </article>
           </div>
+          {/* Four deer for the four agents: a cervo is a deer. */}
+          <Frieze
+            items={[
+              { name: "deer-1", col: 1 },
+              { name: "deer-2", col: 2 },
+              { name: "deer-3", col: 3 },
+              { name: "deer-4", col: 4 },
+            ]}
+          />
           <span className="sheet-end" data-thread-end="" aria-hidden="true" />
         </Sheet>
       </ThreadSheets>

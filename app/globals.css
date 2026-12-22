@@ -8065,6 +8065,61 @@ main.evals-page {
   }
 }
 
+/* Tape holding a drawing down where it overlaps the sheet before it. */
+.sheet-draw::before {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  top: 26px;
+  left: 8px;
+  width: 124px;
+  height: 34px;
+  background: linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.22),
+      transparent 30% 70%,
+      rgba(255, 255, 255, 0.18)
+    ),
+    color-mix(in srgb, transparent 45%, #d4b46c);
+  box-shadow: 0 1px 2px rgba(27, 24, 17, 0.12);
+  clip-path: polygon(
+    0 0, 2% 14%, 0 28%, 2.5% 42%, 0 58%, 2% 72%, 0 86%, 1.5% 100%,
+    99% 100%, 100% 84%, 97.5% 70%, 100% 56%, 98% 40%, 100% 26%, 98% 12%, 100% 0
+  );
+  transform: rotate(-7deg);
+  pointer-events: none;
+}
+
+.sheets-index {
+  display: none;
+}
+
+/* The pen going back over the evidence. */
+.pen-mark {
+  position: relative;
+  white-space: nowrap;
+  color: var(--ink);
+}
+.pen-mark::after {
+  content: "";
+  position: absolute;
+  inset: -0.1em -0.4em -0.42em;
+  background: var(--mark) center / 100% 100% no-repeat;
+  pointer-events: none;
+}
+.pen-round::after {
+  inset: -0.42em -0.6em -0.5em;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .js .pen-mark::after {
+    clip-path: inset(0 100% 0 0);
+    transition: clip-path 0.55s cubic-bezier(0.3, 0, 0.2, 1) 0.45s;
+  }
+  .js [data-on] .pen-mark::after {
+    clip-path: inset(0);
+  }
+}
+
 .jot {
   position: absolute;
   z-index: 1;
@@ -8184,7 +8239,22 @@ main.evals-page {
     padding-top: 40px;
     scroll-margin-top: 0;
   }
-  .sheet .ink {
+  .frieze {
+    position: relative;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 44px;
+  }
+  .frieze .ink {
+    flex: var(--ratio) 1 0;
+    max-width: calc(170px * var(--ratio));
+  }
+  .sheet-end {
+    display: none;
+  }
+  .sheet-face .ink {
     position: absolute;
     left: 50%;
     bottom: 10px;
@@ -8193,6 +8263,13 @@ main.evals-page {
   }
   .sheet-draw .jot {
     position: relative;
+  }
+  /* Clear of the handwriting, which sits top left here. */
+  .sheet-draw::before {
+    top: 10px;
+    right: 22px;
+    left: auto;
+    transform: rotate(6deg);
   }
   .notes {
     position: relative;
@@ -8265,7 +8342,7 @@ main.evals-page {
   .sheet-face {
     clip-path: var(--face-x);
   }
-  .sheet .ink {
+  .sheet-face .ink {
     position: absolute;
     height: 104%;
     top: -2%;
@@ -8310,7 +8387,8 @@ main.evals-page {
     box-sizing: border-box;
     display: flex;
     align-items: center;
-    padding: 40px 170px 40px 220px;
+    /* Set a little above the middle, which leaves the foot to the frieze. */
+    padding: 24px 170px calc(24px + 8svh) 220px;
   }
   .sheet-notes:last-child {
     padding-right: 102px;
@@ -8328,6 +8406,48 @@ main.evals-page {
   }
   .note-head {
     margin-left: -40px;
+  }
+  .frieze {
+    --foot: calc(54svh - 246px);
+    position: absolute;
+    left: 220px;
+    bottom: 14px;
+    display: grid;
+    grid-template-columns: repeat(4, 370px);
+    gap: 84px;
+    align-items: end;
+  }
+  .frieze .ink {
+    height: clamp(96px, var(--foot), 380px);
+    max-width: none;
+  }
+  /* It stands under the longest note. */
+  .frieze [data-ink="rule"] {
+    height: clamp(84px, calc(var(--foot) - 26px), 340px);
+  }
+  .sheets-index {
+    position: absolute;
+    z-index: 3;
+    top: 18px;
+    right: 20px;
+    display: flex;
+    margin: 0;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.2s ease-out, visibility 0.2s;
+  }
+  /* It takes the masthead's place, so it goes when the masthead is back. */
+  .nav-hidden .sheets-index[data-show] {
+    opacity: 1;
+    visibility: visible;
+  }
+  .sheets-index a[aria-current] {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: var(--paper);
+  }
+  .sheets-index a[aria-current] span {
+    color: inherit;
   }
   .sheet-end {
     position: relative;

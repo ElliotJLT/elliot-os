@@ -40,15 +40,33 @@ export const DRAWINGS = {
     "The red line is a fishing line: it comes in from the left through the branches, passes through the person's hands and dips to the water at the right, leaving at the right edge.",
 };
 
+// Long, low drawings that run along the foot of the notes sheets. No red.
+const FRIEZE =
+  "Composition: a very wide, low frieze. Everything stands on one level ground line near the bottom of the image and runs the full width from the left edge to the right edge; nothing rises above the lower half, and the whole upper half is empty white. Absolutely nothing is red, orange, pink or brown. " +
+  "No text, letters, signatures or logos anywhere.";
+
+export const FRIEZES = {
+  rule:
+    "The subject: an old wooden folding carpenter's rule, enormous and close up, unfolded along the ground in long zigzagging sections with brass hinges and engraved tick marks but no numerals, some sections worked up densely, others only outlined; beside it a pair of brass dividers standing open and a set square leaning. ",
+  telephone:
+    "The subject: one old black rotary desk telephone whose cradle is EMPTY, the two metal prongs bare with nothing resting on them. Its only handset lies on the table far to the right, joined to the telephone by one long coiled cord stretched low along the table in loops. There is one handset in the whole picture, not two. No cup, no bell. The dial has blank holes with no numerals. ",
+  deer:
+    "The subject: exactly four deer strung out across long meadow grass, seen side-on: one stag with full antlers standing alert, head up, looking to the right; one grazing; one walking; one looking back over its shoulder. Tall seeding grasses and a few bottle-green ferns along the ground. ",
+};
+
 async function generate(name, take, out) {
+  const low = name in FRIEZES;
+  const prompt = low
+    ? STYLE.replace("Dramatic, unexpected viewpoint with strong perspective and big scale. ", "") + FRIEZES[name] + FRIEZE
+    : STYLE + DRAWINGS[name] + " " + LINE + RULES;
   const key = process.env.GEMINI_API_KEY;
   if (!key) throw new Error("GEMINI_API_KEY is not set");
   const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {
     method: "POST",
     headers: { "Content-Type": "application/json", "x-goog-api-key": key },
     body: JSON.stringify({
-      contents: [{ parts: [{ text: STYLE + DRAWINGS[name] + " " + LINE + RULES }] }],
-      generationConfig: { responseModalities: ["IMAGE"], imageConfig: { aspectRatio: "4:3", imageSize: "2K" } },
+      contents: [{ parts: [{ text: prompt }] }],
+      generationConfig: { responseModalities: ["IMAGE"], imageConfig: { aspectRatio: low ? "21:9" : "4:3", imageSize: "2K" } },
     }),
   });
   const data = await res.json();
@@ -62,7 +80,7 @@ async function generate(name, take, out) {
 const [out, ...only] = process.argv.slice(2);
 if (!out) throw new Error("usage: node scripts/gen-ink.mjs <outdir> [name ...]");
 await mkdir(out, { recursive: true });
-const jobs = Object.keys(DRAWINGS)
+const jobs = Object.keys({ ...DRAWINGS, ...FRIEZES })
   .filter((n) => !only.length || only.includes(n))
   .flatMap((n) => Array.from({ length: TAKES }, (_, i) => generate(n, i + 1, out)));
 const results = await Promise.allSettled(jobs);
