@@ -1,7 +1,7 @@
 <!-- agent:begin -->
-*Shipping log for the 7 days to 2026-12-23, derived from the [public GitHub events API](https://api.github.com/users/ElliotJLT/events/public). 10 commits across 1 repos.*
+*Shipping log for the 7 days to 2026-12-24, derived from the [public GitHub events API](https://api.github.com/users/ElliotJLT/events/public). 10 commits across 1 repos.*
 
-- **[elliot-os](https://github.com/ElliotJLT/elliot-os)**: 10 commits. "ledger: 2026-12-22" (a73a331), "Evals: ink sheets, product-first copy and a section on the limits (#108)" (ee926dc), "Glide the selected filter and tool, open nav menus from their trigger" (23216f2) and 7 more
+- **[elliot-os](https://github.com/ElliotJLT/elliot-os)**: 10 commits. "ledger: 2026-12-23" (a422d16), "ledger: 2026-12-22" (a73a331), "Evals: ink sheets, product-first copy and a section on the limits (#108)" (ee926dc) and 7 more
 <!-- agent:end -->
 
 ## by hand
