@@ -176,13 +176,13 @@
       "captured": 0,
       "briefs": 0,
       "fallbacks": 0,
-      "ticks": 273,
+      "ticks": 349,
       "quiet": 0,
       "facts_kept": 1,
       "facts_thrown": 1,
-      "closes": 2,
+      "closes": 3,
       "closes_withheld": 0,
-      "incidents": 14
+      "incidents": 23
     }
   ],
   "broke": [
