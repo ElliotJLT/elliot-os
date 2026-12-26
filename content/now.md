@@ -1,7 +1,7 @@
 <!-- agent:begin -->
-*Shipping log for the 7 days to 2026-12-25, derived from the [public GitHub events API](https://api.github.com/users/ElliotJLT/events/public). 9 commits across 1 repos.*
+*Shipping log for the 7 days to 2026-12-26, derived from the [public GitHub events API](https://api.github.com/users/ElliotJLT/events/public). 9 commits across 1 repos.*
 
-- **[elliot-os](https://github.com/ElliotJLT/elliot-os)**: 9 commits. "ledger: 2026-12-24" (cb53641), "ledger: 2026-12-23" (a422d16), "ledger: 2026-12-22" (a73a331) and 6 more
+- **[elliot-os](https://github.com/ElliotJLT/elliot-os)**: 9 commits. "ledger: 2026-12-26" (de04cc1), "ledger: 2026-12-24" (cb53641), "ledger: 2026-12-23" (a422d16) and 6 more
 <!-- agent:end -->
 
 ## by hand
