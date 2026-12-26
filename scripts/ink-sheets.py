@@ -5,7 +5,7 @@
 #   python3 scripts/ink-sheets.py <dir from gen-ink.mjs>
 #
 # Reads the chosen takes below; writes public/evals/ink-<name>.webp and
-# lib/inkThreads.ts. The low drawings on the notes sheets (PIECES) are only cut
+# lib/inkThreads.ts. The low drawings above the lists (PIECES) are only cut
 # out: they carry no line.
 import json
 import sys
@@ -46,7 +46,8 @@ for name, (take, via) in PICKS.items():
     if name == "lifeguard":
         fat = Image.fromarray((red * 255).astype("uint8")).filter(ImageFilter.MinFilter(9)).filter(ImageFilter.MaxFilter(11))
         floats = np.asarray(fat) > 0
-        floats[:, : int(w * 0.55)] = False
+        # On the page the rope swings up before this, so none there.
+        floats[:, : int(w * 0.66)] = False
     tint = (a[..., 0] - np.maximum(a[..., 1], a[..., 2])) > 0.05
     tint = np.asarray(Image.fromarray((tint * 255).astype("uint8")).filter(ImageFilter.MedianFilter(3))) > 0
     near = np.asarray(Image.fromarray(((red | tint) * 255).astype("uint8")).filter(ImageFilter.MaxFilter(9))) > 0
@@ -131,7 +132,7 @@ with open("lib/inkThreads.ts", "w") as f:
     for n, t in threads.items():
         f.write(f"  {n}: {json.dumps(t, separators=(',', ':'))},\n")
     f.write("} satisfies Record<string, number[][]>;\n\n")
-    f.write("/** Pixel sizes of the low drawings under the notes. */\n")
+    f.write("/** Pixel sizes of the low drawings above the lists. */\n")
     f.write("export const INK_PIECES = {\n")
     for n, (pw, ph) in sizes.items():
         f.write(f'  "{n}": [{pw}, {ph}],\n')

@@ -40,7 +40,7 @@ export const DRAWINGS = {
     "The red line is a fishing line: it comes in from the left through the branches, passes through the person's hands and dips to the water at the right, leaving at the right edge.",
 };
 
-// Long, low drawings that run along the foot of the notes sheets. No red.
+// Long, low drawings that stand on the rule above each list. No red.
 const FRIEZE =
   "Composition: a very wide, low frieze. Everything stands on one level ground line near the bottom of the image and runs the full width from the left edge to the right edge; nothing rises above the lower half, and the whole upper half is empty white. Absolutely nothing is red, orange, pink or brown. " +
   "No text, letters, signatures or logos anywhere.";

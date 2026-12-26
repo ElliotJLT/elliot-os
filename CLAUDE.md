@@ -66,23 +66,29 @@ before shipping.
   images, quotes and stages inside take the same inset and `--r-inner`.
   A panel holds one thing that stands on its own: a story, a role, an
   article thread, a system. Never a panel in a panel, never a box round a
-  grid of panels, never a panel for illustrated prose (/evals uses sheets)
+  grid of panels, never a panel for illustrated prose (/evals uses ruled
+  lists)
   or a page head. Hover on a linked panel lifts it; nothing else moves.
-- Sheets (/evals only). Torn paper with ballpoint drawings, side by side
-  and panned by the scroll from 1100px wide and 660px tall, stacked
-  otherwise and with reduced motion. One red pen line (`--pen`, used
-  nowhere else) runs through every drawing, hatches it in and ticks each
-  check; nothing on a sheet is hidden behind a hover. The pen also goes back
-  over evidence, one short phrase per check at most (`mark` in the page's
-  data): underline a result, never a heading. The limits get a query mark
-  instead of a tick, because nothing there has passed.
-  Each notes sheet has a low drawing along its foot that means something in
-  the text above it (the four deer are the four Cervo agents). Paper stays light in
-  dark mode. The handwriting face is only for the three jottings, which are
-  the question under the themes. Drawings come from `scripts/gen-ink.mjs`
-  (Gemini), then `scripts/ink-sheets.py` lifts the red line off and traces
-  it into `lib/inkThreads.ts`; run both when a drawing changes.
-  `app/components/ThreadSheets.tsx` does the drawing.
+- Ink (/evals only). The page is the site's own: header, column, ruled
+  lists. Set into it is one collage of four ballpoint drawings on torn
+  paper, tilted, overlapping and running off their edges, never one drawing
+  to a screen and never text on a sheet. One red line (`--pen`, used nowhere
+  else) runs through all of it and is a different thing in each drawing: a
+  wire, a pen's ink, a rope, a fishing line. It then leaves the paper, runs
+  down the margin and ticks each check. The collage holds still for the
+  scroll and the line hatches each drawing in as it passes; reduced motion
+  gets it finished, to scroll sideways.
+  The pen also goes back over evidence, one short phrase per check at most
+  (`mark` in the page's data): underline a result, never a heading. The
+  limits get a query mark instead of a tick, because nothing there has
+  passed. Each section has a low drawing standing on the rule that opens its
+  list, in the page's own ink (chalk in dark mode), that means something in
+  the text (the four deer are the four Cervo agents). The handwriting face is
+  only for the question under the themes, written once across the collage, on
+  blank paper. `STRIPS` in the page places and tears the strips. Drawings
+  come from `scripts/gen-ink.mjs` (Gemini), then `scripts/ink-sheets.py`
+  lifts the red line off and traces it into `lib/inkThreads.ts`; run both
+  when a drawing changes. `app/components/InkCollage.tsx` does the drawing.
 - Stages. Media inside a panel sits on `.stage`: a landscape painted from
   the palette, the story's cover blurred into it (`--stage-art`), and film
   grain over both. The product goes on top, crisp, low on the stage and
