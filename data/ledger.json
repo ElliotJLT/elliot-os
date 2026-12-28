@@ -176,13 +176,27 @@
       "captured": 0,
       "briefs": 0,
       "fallbacks": 0,
-      "ticks": 394,
+      "ticks": 419,
       "quiet": 0,
       "facts_kept": 1,
       "facts_thrown": 1,
       "closes": 3,
       "closes_withheld": 0,
-      "incidents": 29
+      "incidents": 31
+    },
+    {
+      "week_of": "2026-12-28",
+      "closed": 0,
+      "captured": 0,
+      "briefs": 0,
+      "fallbacks": 0,
+      "ticks": 75,
+      "quiet": 0,
+      "facts_kept": 0,
+      "facts_thrown": 0,
+      "closes": 0,
+      "closes_withheld": 0,
+      "incidents": 2
     }
   ],
   "broke": [
