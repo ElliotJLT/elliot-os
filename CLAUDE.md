@@ -10,6 +10,7 @@ npm run dev            # local, served from /
 npm run build          # static export to out/ (prebuild fetches Medium media)
 npm run eval:check     # golden set over both agents; gates CI on scripts/ and evals/
 npm run design:check   # type and colour against the design system; gates CI on CSS
+npm run draw           # /evals drawings to public/evals/*.svg, after editing lib/inkDrawings.ts
 npx tsc --noEmit       # typecheck
 ```
 
@@ -70,25 +71,31 @@ before shipping.
   lists)
   or a page head. Hover on a linked panel lifts it; nothing else moves.
 - Ink (/evals only). The page is the site's own: header, column, ruled
-  lists. Set into it is one collage of four ballpoint drawings on torn
-  paper, tilted, overlapping and running off their edges, never one drawing
-  to a screen and never text on a sheet. One red line (`--pen`, used nowhere
-  else) runs through all of it and is a different thing in each drawing: a
-  wire, a pen's ink, a rope, a fishing line. It then leaves the paper, runs
-  down the margin and ticks each check. The collage holds still for the
-  scroll and the line hatches each drawing in as it passes; reduced motion
+  lists. Set into it is one drawing torn into four sheets of the site's own
+  colours (ochre, paper, a little green, butter), overlapping and running
+  off their edges. It's drawn in code, never generated: `lib/inkPen.ts` is
+  the pen and `lib/inkDrawings.ts` the drawings. Everything is a ruled line
+  in ink, navy or green. No fills, no cross-hatching, no texture. Tone is
+  parallel lines, closer where it's darker, and most of the sheet stays
+  empty. Things are built in real perspective and people are a silhouette of
+  upright strokes, with no faces.
+  One red line (`--pen`, used nowhere else) runs through all of it and is
+  always a real part of the drawing: a wire, the sheet pulled out of the
+  pile, the lane rope, a fishing line and its ring. It then leaves the
+  paper, runs down the margin and ticks each check. The collage holds still
+  for the scroll and each stroke is drawn as the line passes; reduced motion
   gets it finished, to scroll sideways.
   The pen also goes back over evidence, one short phrase per check at most
   (`mark` in the page's data): underline a result, never a heading. The
   limits get a query mark instead of a tick, because nothing there has
-  passed. Each section has a low drawing standing on the rule that opens its
-  list, in the page's own ink (chalk in dark mode), that means something in
-  the text (the four deer are the four Cervo agents). The handwriting face is
-  only for the question under the themes, written once across the collage, on
-  blank paper. `STRIPS` in the page places and tears the strips. Drawings
-  come from `scripts/gen-ink.mjs` (Gemini), then `scripts/ink-sheets.py`
-  lifts the red line off and traces it into `lib/inkThreads.ts`; run both
-  when a drawing changes. `app/components/InkCollage.tsx` does the drawing.
+  passed. Each section has a small drawing standing on the rule that opens
+  its list (white in dark mode) that means something in the text: the ruler
+  that stops being sure of itself is for the limits, the four deer are the
+  four Cervo agents. The question under the themes is set once across the
+  sheets, in the display serif, on blank paper. `STRIPS` in the page places
+  and tears the sheets, `app/components/InkCollage.tsx` draws. After
+  changing a drawing run `npm run draw`, which writes the SVGs shown when
+  the script doesn't run.
 - Stages. Media inside a panel sits on `.stage`: a landscape painted from
   the palette, the story's cover blurred into it (`--stage-art`), and film
   grain over both. The product goes on top, crisp, low on the stage and

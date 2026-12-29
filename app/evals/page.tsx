@@ -1,18 +1,9 @@
 import { pageMeta } from "@/lib/meta";
-import { Reenie_Beanie } from "next/font/google";
 import Reveal from "../components/Reveal";
 import InkCollage from "../components/InkCollage";
 import { underline } from "../components/inkMarks";
-import { INK_PIECES } from "@/lib/inkThreads";
+import { SMALL, type SheetName, type SmallName } from "@/lib/inkDrawings";
 import { torn } from "@/lib/torn";
-
-// The jottings on the drawings, and nothing else on the site.
-const hand = Reenie_Beanie({
-  subsets: ["latin"],
-  weight: "400",
-  display: "swap",
-  variable: "--font-hand",
-});
 
 export const metadata = pageMeta({
   title: "How I check · Elliot Little",
@@ -124,81 +115,49 @@ const SECTIONS = [
 
 const basePath = process.env.BASE_PATH || "";
 
-// The collage: four strips torn from drawings (scripts/gen-ink.mjs), laid over
-// each other so one red line runs through all of them. Everything is in
-// heights of the collage. `at` and `wide` place the strip and `cut` tears it;
-// `size`, `x`, `y` and `turn` place the drawing under it, and `show` is the
-// stretch of the drawing's line that the strip leaves in view.
+// The collage: one drawing (lib/inkDrawings.ts) torn into four sheets, so one
+// red line can run through all of it. Everything is in heights of the
+// collage: `at` and `wide` place the sheet and `cut` tears it.
 type Strip = {
-  name: "watch" | "marking" | "lifeguard" | "pond";
+  name: SheetName;
   alt: string;
-  paper: "legal" | "grid" | "plain";
   at: number;
   wide: number;
   cut: Parameters<typeof torn>[1];
-  size: number;
-  x: number;
-  y: number;
-  turn: number;
-  show: [number, number];
   words: string;
 };
 
 const STRIPS: Strip[] = [
   {
     name: "watch",
-    alt: "Ballpoint drawing of a timber fire lookout seen from below, one person at the rail with binoculars. The red line is its telephone wire.",
-    paper: "legal",
+    alt: "Line drawing of a timber fire lookout seen from below, one person at the rail. The red line is a wire clamped along it.",
     at: 0,
     wide: 0.98,
     cut: { left: [0, 0.03], right: [1, 0.76], top: [0.03, 0], bottom: [0.97, 1] },
-    size: 1.12,
-    x: -0.36,
-    y: -0.03,
-    turn: 5,
-    show: [0.3, 0.86],
     words: "what got checked,",
   },
   {
     name: "marking",
-    alt: "Ballpoint drawing of a teacher's desk from above, a hand marking a tall stack of exam papers. The red line is the ink from the pen.",
-    paper: "grid",
+    alt: "Line drawing of a desk with a lamp, one paper in the light and a tall pile beside it. The red line marks the paper, then runs along the one sheet that got pulled out of the pile.",
     at: 0.7,
     wide: 0.98,
     cut: { left: [0.24, 0], right: [0.86, 1], top: [0, 0.02], bottom: [1, 0.96] },
-    size: 1,
-    x: -0.2,
-    y: 0.12,
-    turn: -4,
-    show: [0.27, 0.86],
     words: "what got rejected,",
   },
   {
     name: "lifeguard",
-    alt: "Ballpoint drawing of a lifeguard on a tall wooden chair, seen from behind, watching swimmers in a lake. The red line is a rope with floats.",
-    paper: "legal",
+    alt: "Line drawing of a lifeguard on a tall chair, looking out over water with two people swimming. The red line is tied to the chair and becomes the lane rope.",
     at: 1.47,
     wide: 1,
     cut: { left: [0, 0.14], right: [1, 0.82], top: [0.04, 0], bottom: [0.98, 1] },
-    size: 1.14,
-    x: -0.1,
-    y: -0.05,
-    turn: 4,
-    show: [0.14, 0.6],
     words: "and who",
   },
   {
     name: "pond",
-    alt: "Ballpoint drawing of a person crouched under a gnarled tree at the edge of a pond, looking at their own reflection. The red line is a fishing line.",
-    paper: "plain",
+    alt: "Line drawing of a person sitting on a bank with a fishing rod, above their own reflection. The red line is the fishing line, and the ring it makes on the water.",
     at: 2.19,
     wide: 1.06,
     cut: { left: [0.22, 0], right: [1, 0.97], top: [0, 0.05], bottom: [1, 0.95] },
-    size: 1.02,
-    x: -0.14,
-    y: 0.06,
-    turn: -3,
-    show: [0.24, 0.84],
     words: "decided?",
   },
 ];
@@ -215,39 +174,28 @@ function Collage() {
             <div
               key={s.name}
               className={`strip strip-${s.name}`}
-              data-paper={s.paper}
               style={
                 {
                   left: inHeights(s.at),
                   width: inHeights(s.wide),
                   "--rim": torn(17 + i * 24, s.cut),
-                  "--face": torn(17 + i * 24, s.cut, 2.4),
+                  "--face": torn(17 + i * 24, s.cut, 1.6),
                 } as React.CSSProperties
               }
             >
               <div className="strip-rim" />
               <div className="strip-face">
-                <div
-                  className="ink"
-                  data-ink={s.name}
-                  data-turn={s.turn}
-                  data-show={s.show.join(" ")}
-                  style={{
-                    left: inHeights(s.x),
-                    top: inHeights(s.y),
-                    height: inHeights(s.size),
-                    aspectRatio: "1600 / 1195",
-                    transform: `rotate(${s.turn}deg)`,
-                  }}
-                >
+                <div className="ink" data-ink={s.name} role="img" aria-label={s.alt}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={`${basePath}/evals/ink-${s.name}.webp`} alt={s.alt} width={1600} height={1195} decoding="async" />
+                  <img src={`${basePath}/evals/${s.name}.svg`} alt="" loading="lazy" decoding="async" />
                   <canvas aria-hidden="true" />
                 </div>
               </div>
               <span className="jot">{s.words}</span>
             </div>
           ))}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img className="collage-line" src={`${basePath}/evals/line.svg`} alt="" loading="lazy" decoding="async" />
         </div>
         <canvas className="collage-pen" data-pen="" aria-hidden="true" />
       </div>
@@ -278,21 +226,17 @@ function Marked({ text, mark }: { text: string; mark?: string }) {
   );
 }
 
-// A low drawing in the page's own ink, standing on the rule that opens a
-// section's list.
-function Standing({ names }: { names: (keyof typeof INK_PIECES)[] }) {
+// Low drawings standing on the rule that opens a section's list.
+function Standing({ names }: { names: SmallName[] }) {
   return (
     <div className="standing" aria-hidden="true">
-      {names.map((name) => {
-        const [w, h] = INK_PIECES[name];
-        return (
-          <div key={name} className="ink" data-ink={name} style={{ aspectRatio: `${w} / ${h}` }}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={`${basePath}/evals/ink-${name}.webp`} alt="" width={w} height={h} loading="lazy" decoding="async" />
-            <canvas />
-          </div>
-        );
-      })}
+      {names.map((name) => (
+        <div key={name} className="ink" data-ink={name} style={{ aspectRatio: SMALL[name].wide, "--wide": SMALL[name].wide } as React.CSSProperties}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={`${basePath}/evals/${name}.svg`} alt="" loading="lazy" decoding="async" />
+          <canvas />
+        </div>
+      ))}
     </div>
   );
 }
@@ -324,7 +268,7 @@ function Section({
   n: number;
   title: string;
   lede?: string;
-  standing: (keyof typeof INK_PIECES)[];
+  standing: SmallName[];
   children: React.ReactNode;
 }) {
   const s = SECTIONS[n];
@@ -358,7 +302,7 @@ function Checks({ items, open }: { items: Check[]; open?: boolean }) {
 
 export default function Evals() {
   return (
-    <main className={hand.variable}>
+    <main>
       <div className="mai">
         <Reveal immediate>
           <header className="wr-head">
@@ -382,13 +326,13 @@ export default function Evals() {
       <InkCollage>
         <Collage />
         <div className="mai">
-          <Section n={0} title="Checking the product." standing={["rule", "dividers"]}>
+          <Section n={0} title="Checking the product." standing={["rule"]}>
             <Checks items={PRODUCT} />
           </Section>
           <Section n={1} title="Checking the person who checks it." standing={["telephone"]}>
             <Checks items={REVIEWER} />
           </Section>
-          {/* The rule again, running out. */}
+          {/* A ruler that stops being sure of itself. */}
           <Section n={2} title="What the checks can't tell me." standing={["unfinished"]}>
             <Checks items={LIMITS} open />
           </Section>

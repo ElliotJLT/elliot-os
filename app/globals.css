@@ -7936,9 +7936,9 @@ footer .foot-base a {
 }
 
 /* ================================================================= /evals
-   The site's own header, column and ruled lists, with one collage of torn
-   ballpoint drawings set into it and one red line running through the
-   collage and on down the margin (components/InkCollage). */
+   The site's own header, column and ruled lists, with one drawing set into
+   it, torn into four coloured sheets, and one red line running through it and
+   on down the margin (components/InkCollage, lib/inkDrawings). */
 .threaded {
   position: relative;
 }
@@ -7958,17 +7958,20 @@ footer .foot-base a {
   stroke-linejoin: round;
 }
 
-/* The collage always lies on light paper, dimmed a little at night. */
+/* Paper in the site's own colours, dimmed a little at night. */
 .collage {
   --h: min(82svh, 760px);
-  --sheet-plain: #ecebe7;
-  --sheet-legal: color-mix(in srgb, #ecebe7 68%, #f3df98);
-  --sheet-rule: color-mix(in srgb, transparent 80%, #1b3a6c);
+  --sheet-1: #d4b46c;
+  --sheet-2: #ecebe7;
+  --sheet-3: color-mix(in srgb, #ecebe7 86%, #22543a);
+  --sheet-4: #f3df98;
   position: relative;
 }
 :root[data-theme="dark"] .collage {
-  --sheet-plain: #d0cdc6;
-  --sheet-legal: color-mix(in srgb, #d0cdc6 70%, #d4b46c);
+  --sheet-1: color-mix(in srgb, #d4b46c 90%, #1d2420);
+  --sheet-2: color-mix(in srgb, #ecebe7 86%, #1d2420);
+  --sheet-3: color-mix(in srgb, #ecebe7 74%, #22543a);
+  --sheet-4: color-mix(in srgb, #f3df98 86%, #1d2420);
 }
 /* The slide sideways, then a pause while the last drawing finishes. 3.25 is
    how many heights wide the collage is, 0.8 is PAN in the component. */
@@ -8011,75 +8014,25 @@ footer .foot-base a {
   inset: 0;
 }
 .strip-rim {
-  background: color-mix(in srgb, var(--sheet-plain) 55%, #fff);
+  background: color-mix(in srgb, var(--sheet) 25%, #fff);
   clip-path: var(--rim);
 }
 .strip-face {
   overflow: hidden;
-  background-color: var(--sheet-plain);
+  background-color: var(--sheet);
   clip-path: var(--face);
 }
-.strip[data-paper="legal"] .strip-face {
-  background-color: var(--sheet-legal);
-  background-image: repeating-linear-gradient(
-    176deg,
-    transparent 0 31px,
-    var(--sheet-rule) 31px 32px
-  );
+.strip-watch {
+  --sheet: var(--sheet-1);
 }
-.strip[data-paper="grid"] .strip-face {
-  background-image: repeating-linear-gradient(
-      2deg,
-      transparent 0 15px,
-      var(--sheet-rule) 15px 16px
-    ),
-    repeating-linear-gradient(
-      92deg,
-      transparent 0 15px,
-      var(--sheet-rule) 15px 16px
-    );
+.strip-marking {
+  --sheet: var(--sheet-2);
 }
-/* Lamplight from the top left, and an old fold. */
-.strip-face::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-      93deg,
-      transparent 43.6%,
-      rgba(27, 24, 17, 0.09) 44%,
-      rgba(255, 255, 255, 0.35) 44.2%,
-      transparent 46%
-    ),
-    linear-gradient(
-      125deg,
-      rgba(243, 223, 152, 0.3),
-      transparent 45%,
-      rgba(27, 24, 17, 0.16)
-    );
-  mix-blend-mode: multiply;
-  pointer-events: none;
+.strip-lifeguard {
+  --sheet: var(--sheet-3);
 }
-
-/* Tape across two of the joins. */
-.strip-marking::after,
-.strip-pond::after {
-  content: "";
-  position: absolute;
-  z-index: 2;
-  top: 5%;
-  left: 17%;
-  width: calc(var(--h) * 0.13);
-  height: calc(var(--h) * 0.045);
-  background: color-mix(in srgb, transparent 40%, #d4b46c);
-  box-shadow: 0 1px 2px rgba(27, 24, 17, 0.14);
-  transform: rotate(-9deg);
-  pointer-events: none;
-}
-.strip-marking::after {
-  top: 91%;
-  left: 78%;
-  transform: rotate(7deg);
+.strip-pond {
+  --sheet: var(--sheet-4);
 }
 
 .ink {
@@ -8087,6 +8040,7 @@ footer .foot-base a {
 }
 .strip .ink {
   position: absolute;
+  inset: 0;
 }
 .ink img,
 .ink canvas {
@@ -8096,15 +8050,21 @@ footer .foot-base a {
   width: 100%;
   height: 100%;
 }
-/* The faint outline waiting to be inked. Without the script, or if it
-   never starts, the finished drawing shows instead. */
-@media (prefers-reduced-motion: no-preference) {
-  .js .ink img {
-    opacity: 0.2;
-  }
-  .js .threaded:not([data-live]) .ink img {
-    animation: ink-fallback 0s 4s forwards;
-  }
+.collage-line {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: calc(var(--h) * 3.25);
+  height: 100%;
+  max-width: none;
+}
+/* The finished drawings as SVGs, for when the script never starts. */
+.threaded[data-live] img {
+  display: none;
+}
+.js .threaded:not([data-live]) img {
+  opacity: 0;
+  animation: ink-fallback 0s 4s forwards;
 }
 @keyframes ink-fallback {
   to {
@@ -8115,29 +8075,28 @@ footer .foot-base a {
 .jot {
   position: absolute;
   z-index: 1;
-  font-family: var(--font-hand), cursive;
-  font-size: calc(var(--h) * 0.08); /* design-ok: handwriting on a drawing */
-  line-height: 1;
-  color: #1b3a6c;
+  font-family: var(--display);
+  font-size: calc(var(--h) * 0.07); /* design-ok: lettering on a drawing */
+  line-height: 1.05;
+  color: #1d2420;
   white-space: nowrap;
-  transform: rotate(-3deg);
   pointer-events: none;
 }
 .strip-watch .jot {
-  top: 9%;
-  left: 8%;
+  top: 5.5%;
+  left: 7%;
 }
 .strip-marking .jot {
   top: 5.5%;
-  left: 26%;
+  left: 27%;
 }
 .strip-lifeguard .jot {
-  top: 13%;
-  left: 5%;
+  top: 5.5%;
+  left: 62%;
 }
 .strip-pond .jot {
-  top: 8%;
-  right: 12%;
+  top: 5.5%;
+  left: 33%;
 }
 
 /* The sections under it: the site's ruled list, with the line for a margin. */
@@ -8178,11 +8137,11 @@ footer .foot-base a {
 }
 .standing .ink {
   height: 168px;
-  margin-bottom: -5px;
+  margin-bottom: -1px;
 }
 /* On dark paper the same drawings are in chalk. */
 :root[data-theme="dark"] .standing .ink {
-  filter: invert(1) hue-rotate(180deg) saturate(0.6);
+  filter: invert(1);
 }
 .checks ol {
   list-style: none;
@@ -8281,11 +8240,9 @@ footer .foot-base a {
     margin-top: 28px;
   }
   .standing .ink {
-    flex: 0 1 auto;
+    flex: var(--wide) 1 0;
     height: auto;
-    max-height: 100px;
     min-width: 0;
-    width: 100%;
   }
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -8309,7 +8266,7 @@ footer .foot-base a {
     overflow-x: auto;
   }
   .collage-pen {
-    width: calc(var(--h) * 3.26);
+    width: calc(var(--h) * 3.25);
   }
 }
 
