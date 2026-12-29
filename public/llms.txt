@@ -189,6 +189,14 @@ habit in regulated services, crisis delivery and consumer travel.
   competency, care windows and shift time before a move reaches a nurse,
   a named clinician records every change, and deferred visits carry an
   owner into tomorrow's list.
+- Croissant (personal project, December 2026) — a daily news page an AI
+  agent researches and writes. Code looks for every quote, word for word,
+  on the page it came from. It learns from what he opens, finishes and saves, with a plain
+  tally, and the biggest world story and the AI story ignore his taste on
+  purpose. Tested before launch by six simulated readers going through 14
+  editions each in a real browser (84 mornings), which found six faults,
+  all fixed. He designed and directed it; Claude wrote the code. Private,
+  one user.
 - the system he runs his own work on — capture by a bot or any Claude
   Code session, an hourly read of his email, calendar and sessions that keeps
   only facts it can quote, one list built by plain code, a 9pm call waiting

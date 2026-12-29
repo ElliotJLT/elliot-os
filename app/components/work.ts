@@ -300,6 +300,41 @@ const STORIES: Omit<Story, "slug">[] = [
   },
   {
     kind: "Prototype",
+    product: "Croissant",
+    title: "Built an AI news editor and tested it on 84 simulated mornings",
+    at: "Personal project",
+    when: "Dec 2026",
+    areas: ["prototype", "ai"],
+    headline: { n: "84", label: "mornings simulated" },
+    problem:
+      "I wanted to be in the weeds of the news without reading all of it. Feeds never end, and an AI summary can make up a quote and sound just as sure.",
+    explored: [
+      "A Claude agent searches, reads the sources and writes the day. Code then looks for every quote, word for word, on the page it came from. If it isn't there, the fact gets a new source or gets cut.",
+      "It learns from what I open, finish and save, with a tally I can read. The day's biggest world story and its AI story ignore my taste on purpose.",
+      "Six simulated readers tapped through 14 test editions each in a real browser. One skims, one saves at random, one does everything and one never turns up.",
+    ],
+    outcomes: [
+      { n: "84", label: "mornings simulated before the first real one" },
+      { n: "6", label: "faults found and fixed that a quick demo would have missed" },
+      { n: "Code checks", label: "every quote, word for word, against its source" },
+      { n: "1 screen", label: "of headlines a day, each unrolling into the full story" },
+    ],
+    learned:
+      "The worst faults needed days to show. Saving a lot taught it to want more of everything, and a few days away taught it to want less. It now compares each subject with my own average and ignores the days I wasn't there.",
+    role: "Designed it, set the rules and directed Claude, which wrote the code and ran the tests",
+    links: [],
+    // The cover is drawn in code, not by gen-covers.mjs. The screens are a
+    // demo edition: real, checked stories, with everything personal left out.
+    look: { bg: "#e4e2dd", fg: "#1d2420", cover: "work/covers/croissant.jpg", after: "Revolver, The Beatles", hours: 33 },
+    shots: [
+      { src: "work/croissant/01.webp", label: "The morning" },
+      { src: "work/croissant/02.webp", label: "An idea, explained" },
+      { src: "work/croissant/03.webp", label: "A story, unrolled" },
+      { src: "work/croissant/04.webp", label: "After sunset" },
+    ],
+  },
+  {
+    kind: "Prototype",
     product: "Lease citations",
     title: "Built a legal AI that proves every citation",
     at: "Independent",
