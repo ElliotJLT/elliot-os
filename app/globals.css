@@ -7936,9 +7936,9 @@ footer .foot-base a {
 }
 
 /* ================================================================= /evals
-   The site's own header, column and ruled lists, with one drawing set into
-   it, torn into four coloured sheets, and one red line running through it and
-   on down the margin (components/InkCollage, lib/inkDrawings). */
+   The site's own header, column and ruled lists, with four etchings on torn
+   paper set into it, and one red line running through them and on down the
+   margin (components/InkCollage, scripts/evals-art.py). */
 .threaded {
   position: relative;
 }
@@ -7947,38 +7947,28 @@ footer .foot-base a {
   inset: 0;
   width: 100%;
   height: 100%;
+  z-index: 1;
   overflow: visible;
   pointer-events: none;
 }
 .margin-line path {
-  fill: none;
-  stroke: var(--pen);
-  stroke-width: 3;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+  fill: var(--pen);
+}
+/* Lit a little, to hold its own on the dark sheet. */
+.margin-line path.on-foot {
+  fill: color-mix(in srgb, var(--pen) 80%, white);
 }
 
-/* Paper in the site's own colours, dimmed a little at night. */
 .collage {
   --h: min(82svh, 760px);
-  --sheet-1: #d4b46c;
-  --sheet-2: #ecebe7;
-  --sheet-3: color-mix(in srgb, #ecebe7 86%, #22543a);
-  --sheet-4: #f3df98;
   position: relative;
 }
-:root[data-theme="dark"] .collage {
-  --sheet-1: color-mix(in srgb, #d4b46c 90%, #1d2420);
-  --sheet-2: color-mix(in srgb, #ecebe7 86%, #1d2420);
-  --sheet-3: color-mix(in srgb, #ecebe7 74%, #22543a);
-  --sheet-4: color-mix(in srgb, #f3df98 86%, #1d2420);
-}
-/* The slide sideways, then a pause while the last drawing finishes. 3.25 is
+/* The slide sideways, then a pause while the last drawing finishes. 3.68 is
    how many heights wide the collage is, 0.8 is PAN in the component. */
 @media (prefers-reduced-motion: no-preference) {
   .js .collage {
     height: calc(
-      max(0px, var(--h) * 3.25 - 100vw) / 0.8 + 35svh + var(--h) + 48px
+      max(0px, var(--h) * 3.68 - 100vw) / 0.8 + 35svh + var(--h) + 48px
     );
   }
 }
@@ -8005,36 +7995,19 @@ footer .foot-base a {
   position: absolute;
   top: 0;
   height: 100%;
-  filter: drop-shadow(0 1px 1px rgba(27, 24, 17, 0.3))
-    drop-shadow(-3px 7px 10px rgba(27, 24, 17, 0.2));
 }
-.strip-rim,
-.strip-face {
+.strip-paper {
   position: absolute;
   inset: 0;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 1px 1px rgba(27, 24, 17, 0.28))
+    drop-shadow(-3px 7px 10px rgba(27, 24, 17, 0.2));
 }
-.strip-rim {
-  background: color-mix(in srgb, var(--sheet) 25%, #fff);
-  clip-path: var(--rim);
+/* Lamplight, not a lightbox. */
+:root[data-theme="dark"] .strip-paper {
+  filter: brightness(0.86) drop-shadow(-3px 7px 10px rgba(0, 0, 0, 0.4));
 }
-.strip-face {
-  overflow: hidden;
-  background-color: var(--sheet);
-  clip-path: var(--face);
-}
-.strip-watch {
-  --sheet: var(--sheet-1);
-}
-.strip-marking {
-  --sheet: var(--sheet-2);
-}
-.strip-lifeguard {
-  --sheet: var(--sheet-3);
-}
-.strip-pond {
-  --sheet: var(--sheet-4);
-}
-
 .ink {
   position: relative;
 }
@@ -8050,19 +8023,14 @@ footer .foot-base a {
   width: 100%;
   height: 100%;
 }
-.collage-line {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: calc(var(--h) * 3.25);
-  height: 100%;
-  max-width: none;
+/* While the script is drawing, the finished image waits its turn. */
+.threaded[data-live] .ink:not([data-done]) img {
+  visibility: hidden;
 }
-/* The finished drawings as SVGs, for when the script never starts. */
-.threaded[data-live] img {
+.ink[data-done] canvas {
   display: none;
 }
-.js .threaded:not([data-live]) img {
+.js .threaded:not([data-live]) .ink img {
   opacity: 0;
   animation: ink-fallback 0s 4s forwards;
 }
@@ -8082,21 +8050,24 @@ footer .foot-base a {
   white-space: nowrap;
   pointer-events: none;
 }
-.strip-watch .jot {
-  top: 5.5%;
-  left: 7%;
+.jot span {
+  display: block;
 }
-.strip-marking .jot {
-  top: 5.5%;
-  left: 27%;
+.strip-liverpool .jot {
+  top: 7%;
+  left: 5.5%;
 }
-.strip-lifeguard .jot {
-  top: 5.5%;
-  left: 62%;
+.strip-battersea .jot {
+  top: 77%;
+  left: 24%;
 }
-.strip-pond .jot {
-  top: 5.5%;
-  left: 33%;
+.strip-hurlingham .jot {
+  top: 7.5%;
+  left: 9%;
+}
+.strip-pool .jot {
+  top: 7.5%;
+  left: 21%;
 }
 
 /* The sections under it: the site's ruled list, with the line for a margin. */
@@ -8123,21 +8094,33 @@ footer .foot-base a {
   line-height: 1.55;
   color: var(--muted);
 }
+/* The rule is the waterline, or the floor. The faint end of the drawing runs
+   back under the heading. */
 .standing {
   display: flex;
-  align-items: flex-end;
   justify-content: flex-end;
-  gap: 28px;
-  margin-top: -64px;
+  margin-top: -72px;
   pointer-events: none;
 }
-.checks-lede + .standing {
-  margin-top: 28px;
-  justify-content: space-between;
-}
 .standing .ink {
-  height: 168px;
+  height: 184px;
   margin-bottom: -1px;
+}
+.standing-study {
+  margin-top: -108px;
+  padding-right: 24px;
+}
+.standing-study .ink {
+  height: 252px;
+}
+.standing-storm {
+  margin-top: -84px;
+}
+.standing-storm .ink {
+  height: 232px;
+}
+.standing-tilbury {
+  margin-top: 4px;
 }
 /* On dark paper the same drawings are in chalk. */
 :root[data-theme="dark"] .standing .ink {
@@ -8200,17 +8183,56 @@ footer .foot-base a {
   overflow: visible;
 }
 .note-tick path {
-  fill: none;
-  stroke: var(--pen);
-  stroke-width: 3.2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+  fill: var(--pen);
 }
-.line-end {
-  display: block;
-  width: 150px;
-  height: 120px;
-  margin: 28px 0 40px;
+/* The foot of the page. Its sheet is the footer's own colour, so the two are
+   one piece of paper, torn along the top. */
+.foot-sheet {
+  --w: max(100vw, 900px);
+  --tear-h: calc(var(--w) * 0.0577);
+  position: relative;
+  margin-top: 40px;
+  margin-bottom: -1px;
+  padding-top: calc(var(--w) * 0.075);
+  overflow: hidden;
+  color: var(--foot-fg);
+}
+main:has(.foot-sheet) {
+  padding-bottom: 0;
+}
+.foot-rim,
+.foot-face {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--w);
+  background-size: 100% var(--tear-h);
+  background-repeat: no-repeat;
+}
+/* As the other sheets are dimmed at night. */
+:root[data-theme="dark"] .foot-rim {
+  filter: brightness(0.86);
+}
+.foot-face {
+  background-color: var(--foot-bg);
+  mask:
+    var(--tear) top / 100% var(--tear-h) no-repeat,
+    linear-gradient(#000 0 0) 0 calc(var(--tear-h) - 1px) / 100% 100% no-repeat;
+}
+.foot-sheet .ink {
+  width: var(--w);
+}
+.foot-credit {
+  position: relative;
+  margin: 0;
+  padding: 12px max(24px, calc((100% - 1068px) / 2)) 0;
+  font-family: var(--sans);
+  font-size: 13px;
+  line-height: 1.4;
+  text-align: right;
+  color: color-mix(in srgb, var(--foot-fg) 70%, transparent);
+}
+.foot-credit a {
+  color: inherit;
 }
 @media (max-width: 1240px) {
   .checks {
@@ -8228,31 +8250,37 @@ footer .foot-base a {
   .checks:first-child {
     margin-top: 110px;
   }
+  .foot-sheet .ink {
+    margin-left: -40px;
+  }
+  .foot-credit {
+    text-align: left;
+  }
   .note-tick {
     left: -41px;
     width: 26px;
     height: 26px;
   }
-  .standing,
-  .checks-lede + .standing {
-    justify-content: space-between;
-    gap: 10px;
-    margin-top: 28px;
+  .standing {
+    margin-top: 20px;
+    padding-right: 0;
   }
   .standing .ink {
-    flex: var(--wide) 1 0;
+    width: 100%;
     height: auto;
-    min-width: 0;
+  }
+  .standing-study .ink {
+    width: auto;
+    height: 220px;
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .js .note-tick path {
-    stroke-dasharray: 1 1.2;
-    stroke-dashoffset: 1.1;
-    transition: stroke-dashoffset 0.38s cubic-bezier(0.3, 0, 0.2, 1);
+  .js .note-tick {
+    clip-path: inset(-20% 120% -20% -20%);
+    transition: clip-path 0.42s cubic-bezier(0.3, 0, 0.3, 1);
   }
-  .js [data-on] .note-tick path {
-    stroke-dashoffset: 0;
+  .js [data-on] .note-tick {
+    clip-path: inset(-20%);
   }
 }
 /* Nothing moves: the whole collage, finished, to scroll sideways. */
@@ -8266,7 +8294,7 @@ footer .foot-base a {
     overflow-x: auto;
   }
   .collage-pen {
-    width: calc(var(--h) * 3.25);
+    width: calc(var(--h) * 3.68);
   }
 }
 

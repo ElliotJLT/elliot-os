@@ -1,9 +1,8 @@
 import { pageMeta } from "@/lib/meta";
 import Reveal from "../components/Reveal";
 import InkCollage from "../components/InkCollage";
-import { underline } from "../components/inkMarks";
-import { SMALL, type SheetName, type SmallName } from "@/lib/inkDrawings";
-import { torn } from "@/lib/torn";
+import { ART, WIDE } from "@/lib/evalsArt";
+import { query, tick, under } from "@/lib/pen";
 
 export const metadata = pageMeta({
   title: "How I check · Elliot Little",
@@ -115,87 +114,69 @@ const SECTIONS = [
 
 const basePath = process.env.BASE_PATH || "";
 
-// The collage: one drawing (lib/inkDrawings.ts) torn into four sheets, so one
-// red line can run through all of it. Everything is in heights of the
-// collage: `at` and `wide` place the sheet and `cut` tears it.
-type Strip = {
-  name: SheetName;
-  alt: string;
-  at: number;
-  wide: number;
-  cut: Parameters<typeof torn>[1];
-  words: string;
-};
-
-const STRIPS: Strip[] = [
+// The collage: four of Whistler's etchings of ships and the Thames, printed on
+// torn sheets (scripts/evals-art.py), with one red line along the ropes and
+// rails in them. The question under the site's three themes runs across it.
+const SHEETS = [
   {
-    name: "watch",
-    alt: "Line drawing of a timber fire lookout seen from below, one person at the rail. The red line is a wire clamped along it.",
-    at: 0,
-    wide: 0.98,
-    cut: { left: [0, 0.03], right: [1, 0.76], top: [0.03, 0], bottom: [0.97, 1] },
-    words: "what got checked,",
+    name: "liverpool",
+    alt: "Etching of a ship's deck under huge rigging, with men bent over the cargo. The red line is a rope up to the yard and along it.",
+    words: ["what got", "checked,"],
   },
   {
-    name: "marking",
-    alt: "Line drawing of a desk with a lamp, one paper in the light and a tall pile beside it. The red line marks the paper, then runs along the one sheet that got pulled out of the pile.",
-    at: 0.7,
-    wide: 0.98,
-    cut: { left: [0.24, 0], right: [0.86, 1], top: [0, 0.02], bottom: [1, 0.96] },
-    words: "what got rejected,",
+    name: "battersea",
+    alt: "Etching of Old Battersea Bridge, high timber piers with people crossing and a sail passing under. The red line runs along the handrail.",
+    words: ["what got rejected,"],
   },
   {
-    name: "lifeguard",
-    alt: "Line drawing of a lifeguard on a tall chair, looking out over water with two people swimming. The red line is tied to the chair and becomes the lane rope.",
-    at: 1.47,
-    wide: 1,
-    cut: { left: [0, 0.14], right: [1, 0.82], top: [0.04, 0], bottom: [0.98, 1] },
-    words: "and who",
+    name: "hurlingham",
+    alt: "Etching of two barges with dark sails, moored on a still river. The red line comes down a mast and along the deck.",
+    words: ["and who"],
   },
   {
-    name: "pond",
-    alt: "Line drawing of a person sitting on a bank with a fishing rod, above their own reflection. The red line is the fishing line, and the ring it makes on the water.",
-    at: 2.19,
-    wide: 1.06,
-    cut: { left: [0.22, 0], right: [1, 0.97], top: [0, 0.05], bottom: [1, 0.95] },
-    words: "decided?",
+    name: "pool",
+    alt: "Etching of a boatman among barges in the Pool of London, looking straight out. The red line passes through his hand and out along his oar.",
+    words: ["decided?"],
   },
 ];
 
 const inHeights = (n: number) => `calc(var(--h) * ${n})`;
 
+/** A drawing: the finished image, and the canvas its ink arrives on. */
+function Ink({ name, alt }: { name: string; alt?: string }) {
+  return (
+    <div className="ink" data-ink={name} role={alt ? "img" : undefined} aria-label={alt} style={{ aspectRatio: ART[name].aspect }}>
+      <picture>
+        <source media="(max-width: 700px)" srcSet={`${basePath}/evals/${name}-small.webp`} />
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={`${basePath}/evals/${name}.webp`} alt="" loading="lazy" decoding="async" />
+      </picture>
+      <canvas aria-hidden="true" />
+    </div>
+  );
+}
+
 function Collage() {
-  const last = STRIPS[STRIPS.length - 1];
   return (
     <div className="collage" data-collage="">
       <div className="collage-stage" data-stage="">
-        <div className="collage-track" data-track="" style={{ width: inHeights(last.at + last.wide) }}>
-          {STRIPS.map((s, i) => (
+        <div className="collage-track" data-track="" style={{ width: inHeights(WIDE) }}>
+          {SHEETS.map((s) => (
             <div
               key={s.name}
               className={`strip strip-${s.name}`}
-              style={
-                {
-                  left: inHeights(s.at),
-                  width: inHeights(s.wide),
-                  "--rim": torn(17 + i * 24, s.cut),
-                  "--face": torn(17 + i * 24, s.cut, 1.6),
-                } as React.CSSProperties
-              }
+              style={{ left: inHeights(ART[s.name].at!), width: inHeights(ART[s.name].wide!) }}
             >
-              <div className="strip-rim" />
-              <div className="strip-face">
-                <div className="ink" data-ink={s.name} role="img" aria-label={s.alt}>
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={`${basePath}/evals/${s.name}.svg`} alt="" loading="lazy" decoding="async" />
-                  <canvas aria-hidden="true" />
-                </div>
-              </div>
-              <span className="jot">{s.words}</span>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img className="strip-paper" src={`${basePath}/evals/${s.name}-paper.webp`} alt="" decoding="async" />
+              <Ink name={s.name} alt={s.alt} />
+              <span className="jot">
+                {s.words.map((w) => (
+                  <span key={w}>{w} </span>
+                ))}
+              </span>
             </div>
           ))}
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img className="collage-line" src={`${basePath}/evals/line.svg`} alt="" loading="lazy" decoding="async" />
         </div>
         <canvas className="collage-pen" data-pen="" aria-hidden="true" />
       </div>
@@ -206,10 +187,9 @@ function Collage() {
 // A pen mark laid over the words it belongs to, stretched to fit them. As a
 // background on the words' own span, so translating the page can't lose it.
 const PEN = "#c8273c"; // --pen; a background image can't read a token
-const UNDER = underline({ left: 6, right: 194, top: 0, bottom: 34 });
 const markImage = (d: string) =>
   `url("data:image/svg+xml,${encodeURIComponent(
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 40" preserveAspectRatio="none"><path d="${d}" fill="none" stroke="${PEN}" stroke-width="2" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>`,
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 40" preserveAspectRatio="none"><path d="${d}" fill="${PEN}"/></svg>`,
   )}")`;
 
 function Marked({ text, mark }: { text: string; mark?: string }) {
@@ -218,7 +198,7 @@ function Marked({ text, mark }: { text: string; mark?: string }) {
   return (
     <>
       {text.slice(0, at)}
-      <span className="pen-mark" style={{ "--mark": markImage(UNDER) } as React.CSSProperties}>
+      <span className="pen-mark" style={{ "--mark": markImage(under(mark.length)) } as React.CSSProperties}>
         {mark}
       </span>
       {text.slice(at + mark.length)}
@@ -226,35 +206,52 @@ function Marked({ text, mark }: { text: string; mark?: string }) {
   );
 }
 
-// Low drawings standing on the rule that opens a section's list.
-function Standing({ names }: { names: SmallName[] }) {
+// A drawing standing on the rule that opens a section's list.
+function Standing({ name }: { name: string }) {
   return (
-    <div className="standing" aria-hidden="true">
-      {names.map((name) => (
-        <div key={name} className="ink" data-ink={name} style={{ aspectRatio: SMALL[name].wide, "--wide": SMALL[name].wide } as React.CSSProperties}>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={`${basePath}/evals/${name}.svg`} alt="" loading="lazy" decoding="async" />
-          <canvas />
-        </div>
-      ))}
+    <div className={`standing standing-${name}`} aria-hidden="true">
+      <Ink name={name} />
     </div>
   );
 }
 
-function Tick() {
+function Tick({ n }: { n: number }) {
   return (
     <svg className="note-tick" viewBox="0 0 30 30" aria-hidden="true">
-      <path pathLength={1} d="M4 16.5c2.4 2.2 4.3 5 6 8.6C13.6 17 19 9.5 27 4" />
+      <path d={tick(n)} />
     </svg>
   );
 }
 
 // The limits aren't passed, so the pen queries them instead of ticking.
-function Query() {
+function Query({ n }: { n: number }) {
   return (
     <svg className="note-tick" viewBox="0 0 30 30" aria-hidden="true">
-      <path pathLength={1} d="M8 9.5C8.4 4.4 13 2.6 17 3.8c4.6 1.4 5.2 6.4 2 9.4-2.6 2.4-4.6 3.6-4.7 7.6M14 26.2l.5.5" />
+      <path d={query(n)} />
     </svg>
+  );
+}
+
+// The foot of the page: the river again, at night, on a sheet that runs into
+// the footer. The red line comes down off the margin and finishes here.
+function Foot() {
+  const at = (f: string) => ({ backgroundImage: `url(${basePath}/evals/westminster-${f}.webp)` });
+  return (
+    <div className="foot-sheet" data-foot="">
+      <div className="foot-rim" style={at("rim")} />
+      <div
+        className="foot-face"
+        style={{ "--tear": `url(${basePath}/evals/westminster-mask.webp)` } as React.CSSProperties}
+      />
+      <Ink
+        name="westminster"
+        alt="Etching of the Thames at Westminster: two riders fording the river, a crane, the Houses of Parliament and the old bridge. The red line comes down the crane's rope, over the roofs and along the bridge, and ends as a tick."
+      />
+      <p className="foot-credit">
+        Drawings: James McNeill Whistler, 1859 to 1887, from the{" "}
+        <a href="https://clevelandart.org/art/1966.82">Cleveland Museum of Art</a>.
+      </p>
+    </div>
   );
 }
 
@@ -268,7 +265,7 @@ function Section({
   n: number;
   title: string;
   lede?: string;
-  standing: SmallName[];
+  standing: string;
   children: React.ReactNode;
 }) {
   const s = SECTIONS[n];
@@ -279,16 +276,16 @@ function Section({
       </h2>
       <p className="sec-title">{title}</p>
       {lede && <p className="checks-lede">{lede}</p>}
-      <Standing names={standing} />
+      <Standing name={standing} />
       <ol>{children}</ol>
     </section>
   );
 }
 
 function Checks({ items, open }: { items: Check[]; open?: boolean }) {
-  return items.map((c) => (
+  return items.map((c, i) => (
     <li data-check="" key={c.call}>
-      {open ? <Query /> : <Tick />}
+      {open ? <Query n={i + 3} /> : <Tick n={c.call.length} />}
       <h3>{c.call}</h3>
       <p>
         <Marked text={c.why} mark={c.mark} />
@@ -326,34 +323,34 @@ export default function Evals() {
       <InkCollage>
         <Collage />
         <div className="mai">
-          <Section n={0} title="Checking the product." standing={["rule"]}>
+          <Section n={0} title="Checking the product." standing="price">
             <Checks items={PRODUCT} />
           </Section>
-          <Section n={1} title="Checking the person who checks it." standing={["telephone"]}>
+          <Section n={1} title="Checking the person who checks it." standing="study">
             <Checks items={REVIEWER} />
           </Section>
-          {/* A ruler that stops being sure of itself. */}
-          <Section n={2} title="What the checks can't tell me." standing={["unfinished"]}>
+          {/* Somebody walking into weather. */}
+          <Section n={2} title="What the checks can't tell me." standing="storm">
             <Checks items={LIMITS} open />
           </Section>
           <div id="me" style={{ scrollMarginTop: 22 }} />
-          {/* Four deer for the four agents: a cervo is a deer. */}
+          {/* A small fleet for a small fleet. */}
           <Section
             n={3}
             title="The same checks, on my own agents."
             lede="I run four agents, called Cervo, that keep track of my work. They read my mail and sessions, so they get the strictest rules."
-            standing={["deer-1", "deer-2", "deer-3", "deer-4"]}
+            standing="tilbury"
           >
             {RULES.map((r, i) => (
               <li data-check="" key={r}>
-                <Tick />
+                <Tick n={i + 40} />
                 <h3 className="note-label">rule {String(i + 1).padStart(2, "0")}, in code</h3>
                 <p>{r}</p>
               </li>
             ))}
           </Section>
-          <span className="line-end" data-end="" aria-hidden="true" />
         </div>
+        <Foot />
       </InkCollage>
     </main>
   );

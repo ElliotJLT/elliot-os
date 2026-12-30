@@ -1,24 +1,27 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { SHEETS_IN, SMALL, threads, type SheetName, type SmallName } from "@/lib/inkDrawings";
-import { rng, type Pt as Unit, type Stroke } from "@/lib/inkPen";
+import { ART, RED, SKYLINE, type Art } from "@/lib/evalsArt";
+import { curve, even, shape, stroke, type Pt, type Stroke } from "@/lib/pen";
 
 /**
- * One picture torn into four sheets, and the red line that runs through it.
+ * Four etchings on torn paper, and the red line that runs through them.
  *
  * The collage holds still while you scroll past it and slides along a little.
- * The red line runs ahead and the drawing follows it, one stroke at a time.
- * Then the line leaves the paper and runs down the margin of the page, and
- * each check gets its tick, and its evidence marked, as the line reaches it.
- * Moving the pointer over the paper draws what's near it.
+ * The red line runs ahead along ropes and rails that are really in the
+ * prints, and the ink spreads out from it along the etched lines. Then the
+ * line leaves the paper and runs down the margin of the page, and each check
+ * gets its tick, and its evidence marked, as the line reaches it. At the foot
+ * of the page it runs down one more rope, over the roofs of Westminster and
+ * along the bridge, and ends as the last tick. Moving the pointer over the paper brings up what's near it.
  *
- * The drawings are lines from lib/inkDrawings.ts, not images. The markup is
+ * The prints are Whistler's; scripts/evals-art.py made the files. Each comes
+ * with a small map of when every place in it gets its ink, and one shared
+ * WebGL canvas compares that map with how far the line has got. The markup is
  * the page's own (app/evals/page.tsx); this only finds the collage
  * (`[data-collage]`), the drawings (`[data-ink]`) and the checks
- * (`[data-check]`) and draws on them. With reduced motion everything is
- * already finished and the collage scrolls sideways. Without the script the
- * same drawings show as SVGs (scripts/draw-ink.mjs).
+ * (`[data-check]`). With reduced motion, or without the script or WebGL, the
+ * drawings are plain images, already finished.
  */
 
 /** Collage pixels moved per pixel scrolled. The stylesheet gives `.collage`
@@ -29,36 +32,108 @@ const LEAD = 0.72;
 const LEAD_NARROW = 0.92;
 /** How far down the window the line in the margin has got. */
 const DOWN = 0.72;
+/** Points along the red line are this far apart, in pixels. */
+const STEP = 4;
+/** The margin line is laid down in pieces of this many points. */
+const PIECE = 50;
 
-/** The pens: ink, navy, green. */
-const PENS = ["#1d2420", "#1b3a6c", "#22543a"];
-
-type Pt = { x: number; y: number };
-type Line = {
-  /** The points in pixels, and how far along each one is. */
-  p: Pt[];
-  at: number[];
-  w: number;
-  c: string;
-  /** Due once the red line has got this far across. */
-  start: number;
-  /** When it began; 0 is not yet, -1 is finished. */
-  t: number;
-  /** How much of it is on the paper, and a seed for the pen's pressure. */
-  done: number;
-  seed: number;
-};
 type Drawing = {
   el: HTMLElement;
+  img: HTMLImageElement;
   canvas: HTMLCanvasElement;
-  source: Stroke[];
-  lines: Line[];
-  /** The left of its box in the collage. */
-  left: number;
+  art: Art;
+  sheet: boolean;
+  /** Its two textures: the ink, and when each place gets it. */
+  tex?: WebGLTexture;
+  when?: WebGLTexture;
+  loading: boolean;
+  /** How far its ink has got, in the same measure as the map. */
+  front: number;
+  /** Where the pointer has been. */
+  touch?: CanvasRenderingContext2D;
+  touchTex?: WebGLTexture;
+  touched: boolean;
   w: number;
   h: number;
   done: boolean;
 };
+
+/** How far the ink takes to come up to full strength behind its front. */
+const SOFT = 0.07;
+
+const VERT = `attribute vec2 p; varying vec2 uv;
+void main() { uv = vec2(p.x * .5 + .5, .5 - p.y * .5); gl_Position = vec4(p, 0., 1.); }`;
+// The heart of a line takes the ink first and its edges after, so it reads as
+// a stroke going down and not as a fade.
+const FRAG = `precision highp float; varying vec2 uv;
+uniform sampler2D ink, when, touch; uniform float front; uniform vec2 range;
+void main() {
+  vec4 i = texture2D(ink, uv, -.7);
+  float t = mix(range.x, range.y, texture2D(when, uv).r) + (1. - i.a) * .05;
+  float on = clamp((front - t) / ${SOFT.toFixed(2)}, 0., 1.);
+  on = max(on, smoothstep(.15, .7, texture2D(touch, uv).a - (1. - i.a) * .15));
+  float a = i.a * on;
+  gl_FragColor = vec4(i.rgb * a, a);
+}`;
+
+/** One WebGL canvas, off the page, that draws every sheet in turn. */
+function press() {
+  const canvas = document.createElement("canvas");
+  const gl = canvas.getContext("webgl2", { premultipliedAlpha: true, antialias: false });
+  if (!gl) return null;
+  const prog = gl.createProgram()!;
+  for (const [type, src] of [
+    [gl.VERTEX_SHADER, VERT],
+    [gl.FRAGMENT_SHADER, FRAG],
+  ] as const) {
+    const s = gl.createShader(type)!;
+    gl.shaderSource(s, src);
+    gl.compileShader(s);
+    gl.attachShader(prog, s);
+  }
+  gl.linkProgram(prog);
+  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return null;
+  gl.useProgram(prog);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+  const p = gl.getAttribLocation(prog, "p");
+  gl.enableVertexAttribArray(p);
+  gl.vertexAttribPointer(p, 2, gl.FLOAT, false, 0, 0);
+  const at = (n: string) => gl.getUniformLocation(prog, n);
+  const [front, range] = [at("front"), at("range")];
+  ["ink", "when", "touch"].forEach((n, i) => gl.uniform1i(at(n), i));
+
+  const load = (tex: WebGLTexture | undefined, src: TexImageSource, mips = false) => {
+    const t = tex ?? gl.createTexture()!;
+    gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src);
+    if (mips) gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, mips ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    return t;
+  };
+  const print = (d: Drawing) => {
+    const { width: w, height: h } = d.canvas;
+    if (canvas.width < w || canvas.height < h) {
+      canvas.width = Math.max(canvas.width, w);
+      canvas.height = Math.max(canvas.height, h);
+    }
+    [d.tex!, d.when!, d.touchTex!].forEach((t, i) => {
+      gl.activeTexture(gl.TEXTURE0 + i);
+      gl.bindTexture(gl.TEXTURE_2D, t);
+    });
+    gl.viewport(0, canvas.height - h, w, h);
+    gl.uniform1f(front, d.front);
+    gl.uniform2f(range, d.art.from, d.art.to);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    const c = d.canvas.getContext("2d")!;
+    c.globalCompositeOperation = "copy";
+    c.drawImage(canvas, 0, 0, w, h, 0, 0, w, h);
+  };
+  const drop = (d: Drawing) => [d.tex, d.when, d.touchTex].forEach((t) => t && gl.deleteTexture(t));
+  return { gl, load, print, drop };
+}
 
 /** How far across the red line's tip has to be for each point to be drawn. It
  *  keeps going, slower, where the line runs straight down or back on itself. */
@@ -70,45 +145,9 @@ function furthest(line: Pt[]) {
   });
 }
 
-/** A smooth curve through the points, as closely spaced points. */
-function smooth(pts: Pt[], steps = 6): Pt[] {
-  const out: Pt[] = [];
-  if (!pts.length) return out;
-  for (let i = 0; i < pts.length - 1; i++) {
-    const a = pts[Math.max(0, i - 1)];
-    const b = pts[i];
-    const c = pts[i + 1];
-    const d = pts[Math.min(pts.length - 1, i + 2)];
-    // Long legs between sheets need more points than the traced ones.
-    const n = Math.max(steps, Math.ceil(Math.hypot(c.x - b.x, c.y - b.y) / 6));
-    const m = Math.hypot(c.x - b.x, c.y - b.y);
-    const tan = (p: Pt, q: Pt) => {
-      const l = Math.hypot(q.x - p.x, q.y - p.y) || 1;
-      return { x: ((q.x - p.x) / l) * m, y: ((q.y - p.y) / l) * m };
-    };
-    const t1 = tan(a, c);
-    const t2 = tan(b, d);
-    for (let k = 0; k < n; k++) {
-      const t = k / n;
-      const t3 = t * t * t;
-      const tt = t * t;
-      const h1 = 2 * t3 - 3 * tt + 1;
-      const h2 = t3 - 2 * tt + t;
-      const h3 = -2 * t3 + 3 * tt;
-      const h4 = t3 - tt;
-      out.push({
-        x: h1 * b.x + h2 * t1.x + h3 * c.x + h4 * t2.x,
-        y: h1 * b.y + h2 * t1.y + h3 * c.y + h4 * t2.y,
-      });
-    }
-  }
-  out.push(pts[pts.length - 1]);
-  return out;
-}
-
 export default function InkCollage({ children }: { children: React.ReactNode }) {
   const outerRef = useRef<HTMLDivElement>(null);
-  const marginRef = useRef<SVGPathElement>(null);
+  const marginRef = useRef<SVGGElement>(null);
 
   useEffect(() => {
     const outer = outerRef.current;
@@ -131,33 +170,87 @@ export default function InkCollage({ children }: { children: React.ReactNode }) 
     let held = 1; // how far you scroll while the collage holds still
     let high = 0;
     let line: Pt[] = [];
+    let red1: Stroke; // its two edges
     let reach: number[] = []; // furthest right the line has been, per point
-    let spans: { from: number; to: number; w: number; floats: number }[] = [];
-    let long = 0; // the margin line's length
-    let downs: number[] = []; // how far down it has got, at even steps along
+    let down: Stroke; // the margin line
+    let far: number[] = []; // how far down it has got, per point
+    let turn = 0; // the point where the last drawing's rope starts
+    let cuts: number[] = []; // where its pieces start and end
+    let laid = 0; // how many of them are on the page
+    let tear = 0; // the point where it crosses onto the last sheet
     let checkAt: number[] = [];
     let tip = 0; // where the line's tip is, eased
-    let along = 0; // how much of the margin line is drawn, eased
+    let along = 0; // how many points of the margin line are drawn, eased
     let last = 0;
     let frame = 0;
 
-    const drawings: Drawing[] = Array.from(
-      outer.querySelectorAll<HTMLElement>("[data-ink]"),
-    ).map((el) => {
-      const name = el.dataset.ink!;
+    const gl = still ? null : press();
+    const drawings: Drawing[] = Array.from(outer.querySelectorAll<HTMLElement>("[data-ink]")).map((el) => {
+      const art = ART[el.dataset.ink!];
       return {
         el,
+        img: el.querySelector("img")!,
         canvas: el.querySelector("canvas")!,
-        source: name in SHEETS_IN ? SHEETS_IN[name as SheetName]() : SMALL[name as SmallName].draw(),
-        lines: [],
-        left: 0,
+        art,
+        sheet: track.contains(el),
+        loading: false,
+        front: art.from,
+        touched: false,
         w: 0,
         h: 0,
-        done: false,
+        done: !gl,
       };
     });
+    // Without a graphics chip to lean on, the ink is drawn at half the
+    // sharpness while it's moving. The finished image is always sharp.
+    let sharp = 1;
+    let slow = 0;
+    const size = (d: Drawing) => {
+      d.canvas.width = Math.round(d.w * dpr * sharp);
+      d.canvas.height = Math.round(d.h * dpr * sharp);
+    };
+    // A finished drawing is just its image.
+    const finish = (d: Drawing) => {
+      d.done = true;
+      d.el.dataset.done = "";
+      gl?.drop(d);
+    };
+    if (!gl) drawings.forEach(finish);
+
+    let gone = false;
+    /** Gets a drawing's files ready for the press. */
+    const fetchInk = async (d: Drawing) => {
+      if (d.loading || !gl) return;
+      d.loading = true;
+      const map = new Image();
+      map.src = d.img.src.replace(/(-small)?\.webp$/, "-when.webp");
+      d.img.loading = "eager";
+      try {
+        await Promise.all([d.img.decode(), map.decode()]);
+        // Unpacked away from the page's own thread.
+        const flat = { premultiplyAlpha: "none" } as const;
+        const [a, b] = await Promise.all([createImageBitmap(d.img, flat), createImageBitmap(map, flat)]);
+        if (gone || d.done) return;
+        d.when = gl.load(undefined, b);
+        d.tex = gl.load(undefined, a, true);
+        a.close();
+        b.close();
+      } catch {
+        return finish(d);
+      }
+      const t = document.createElement("canvas");
+      t.width = Math.round(96 * d.art.aspect);
+      t.height = 96;
+      d.touch = t.getContext("2d")!;
+      d.touchTex = gl.load(undefined, t);
+      queue();
+    };
     const inTrack = drawings.filter((d) => track.contains(d.el));
-    const onPage = drawings.filter((d) => !track.contains(d.el));
+    const foot = outer.querySelector<HTMLElement>("[data-foot]")!;
+    const last1 = drawings.find((d) => foot.contains(d.el))!;
+    const onPage = drawings.filter((d) => !d.sheet && d !== last1);
+    // Everything's inked by the time the tip gets here.
+    const full = Math.max(...inTrack.map((d) => d.art.to)) + SOFT + 0.06;
 
     const panned = () => Math.min(pan, Math.max(0, -collage.getBoundingClientRect().top * PAN));
     const ending = () => Math.min(1, Math.max(0, -collage.getBoundingClientRect().top) / held);
@@ -172,55 +265,25 @@ export default function InkCollage({ children }: { children: React.ReactNode }) 
       held = Math.max(1, collage.offsetHeight - collage.querySelector<HTMLElement>("[data-stage]")!.offsetHeight);
 
       // The red line first: the drawings are timed by it.
-      line = [];
-      spans = threads().map(({ p, w, floats }) => {
-        const from = Math.max(0, line.length - 1);
-        line.push(...p.slice(from ? 1 : 0).map(([x, y]) => ({ x: x * high, y: y * high })));
-        return { from, to: line.length - 1, w, floats: (floats ?? Infinity) * high };
-      });
+      line = RED.map(([x, y]) => ({ x: x * high, y: y * high }));
+      const nib = Math.max(2.6, high * 0.0056);
       // Out of the bottom of the collage, where the margin's line takes over.
-      const foot = collage.querySelector<HTMLElement>("[data-stage]")!.offsetHeight - track.offsetTop;
+      const base = collage.querySelector<HTMLElement>("[data-stage]")!.offsetHeight - track.offsetTop;
       const end0 = line[line.length - 1];
-      end0.y = foot + 4;
+      end0.y = base + 4;
       const exit = end0.x + 6;
       reach = furthest(line);
-      const lineAt = (x: number) => (line.find((p) => p.x >= x) ?? end0).y;
+      red1 = stroke(line, nib, 3);
 
-      const home = track.getBoundingClientRect();
-      drawings.forEach((d, i) => {
+      for (const d of drawings) {
         const w = d.el.offsetWidth;
         const h = d.el.offsetHeight;
-        const sheet = track.contains(d.el);
-        const left = sheet ? d.el.getBoundingClientRect().left - home.left : 0;
-        if (d.w === w && d.h === h && d.left === left) return;
-        const fresh = !d.lines.length;
-        const old = d.lines;
-        d.left = left;
+        if (d.done || (d.w === w && d.h === h)) continue;
         d.w = w;
         d.h = h;
-        const r = rng(11 + i * 17);
-        d.lines = d.source.map((s: Stroke, k) => {
-          const p = s.p.map(([x, y]: Unit) => ({ x: x * h - left, y: y * h }));
-          const at = [0];
-          for (let n = 1; n < p.length; n++) at.push(at[n - 1] + Math.hypot(p[n].x - p[n - 1].x, p[n].y - p[n - 1].y));
-          const x = Math.min(p[0].x, p[p.length - 1].x) + left;
-          const y = p[0].y;
-          return {
-            p,
-            at,
-            w: Math.max(0.9, s.w * h),
-            c: PENS[s.c],
-            start: sheet ? x + Math.abs(y - lineAt(x)) * 0.35 + r() * h * 0.08 : x + r() * h * 0.3,
-            // Keep what was already drawn when the window changes size.
-            t: still || (!fresh && old[k].t !== 0) ? -2 : 0,
-            done: 0,
-            seed: r() * 6.28,
-          };
-        });
-        d.canvas.width = Math.round(w * dpr);
-        d.canvas.height = Math.round(h * dpr);
-        d.done = false;
-      });
+        size(d);
+        if (d.tex) gl!.print(d);
+      }
       pen.width = Math.round(vw * dpr);
       pen.height = Math.round(pen.offsetHeight * dpr);
 
@@ -245,114 +308,110 @@ export default function InkCollage({ children }: { children: React.ReactNode }) 
       ];
       const lastTick = ticks[ticks.length - 1];
       for (let y = first + 130, k = 0; y < lastTick.y; y += 130, k++) pts.push({ x: g + (k % 2 ? -3 : 3), y });
-      const end = outer.querySelector("[data-end]")!.getBoundingClientRect();
-      const ex = end.left - o.left;
-      const ey = end.top - o.top;
-      pts.push(
-        { x: g, y: ey + end.height * 0.3 },
-        { x: ex + end.width * 0.2, y: ey + end.height * 0.62 },
-        { x: ex + end.width * 0.42, y: ey + end.height * 0.96 },
-        { x: ex + end.width * 0.5, y: ey + end.height * 0.86 },
-        { x: ex + end.width, y: ey + end.height * 0.04 },
-      );
-      margin.setAttribute("d", smooth(pts).map((p, i) => `${i ? "L" : "M"}${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(""));
-      long = margin.getTotalLength();
-      let far = -Infinity;
-      downs = Array.from({ length: 401 }, (_, i) => (far = Math.max(far, margin.getPointAtLength((long * i) / 400).y)));
-      margin.style.strokeDasharray = `${long} ${long}`;
+      // Down onto the crane's rope, over the roofs and along the bridge.
+      const f = last1.el.getBoundingClientRect();
+      const on = ([u, v]: readonly [number, number]) => ({ x: f.left - o.left + u * f.width, y: f.top - o.top + v * f.height });
+      const rope = on(SKYLINE[0]);
+      pts.push({ x: g, y: lastTick.y + 40 }, { x: g + (rope.x - g) * 0.45, y: lastTick.y + (rope.y - lastTick.y) * 0.6 });
+      const before = curve([...pts, rope], STEP);
+      // On a narrow window the tick has to come sooner.
+      const wide1 = f.left - o.left + f.width * 0.78 < outer.offsetWidth - 16;
+      const until = wide1 ? 0.55 : 0.375;
+      const roofs = SKYLINE.filter(([u]) => u < until).map(on);
+      const mark = (
+        wide1
+          ? [[0.556, 0.437], [0.572, 0.53], [0.587, 0.63], [0.592, 0.62], [0.636, 0.45], [0.73, 0.16]]
+          : [[0.392, 0.45], [0.402, 0.56], [0.41, 0.66], [0.414, 0.65], [0.432, 0.47], [0.472, 0.17]]
+      ) as [number, number][];
+      // Roofs have corners, so they're followed straight, with the points eased.
+      const ridge = even(roofs, STEP);
+      const eased = ridge.map((p, i) => {
+        const [a, b] = [ridge[Math.max(0, i - 1)], ridge[Math.min(ridge.length - 1, i + 1)]];
+        return { x: (a.x + 2 * p.x + b.x) / 4, y: (a.y + 2 * p.y + b.y) / 4 };
+      });
+      const after = [...eased, ...curve([eased[eased.length - 1], ...mark.map(on)], STEP).slice(1)];
+      const all = [...before, ...after.slice(1)];
+      turn = before.length;
+      // It leans on the pen for the last tick and lets go at the end of it.
+      const tickAt = all.findIndex((p, i) => i > turn && p.x > on(mark[0]).x) / all.length;
+      down = stroke(all, nib * 0.8, 11, (t) => (t < tickAt ? 1 : 1 + 1.3 * Math.sin(Math.min(1, ((t - tickAt) / (1 - tickAt)) * 1.02) * Math.PI) ** 0.8 - 0.3 * ((t - tickAt) / (1 - tickAt))));
+      let deep = -Infinity;
+      far = all.map((p) => (deep = Math.max(deep, p.y)));
+      const torn = foot.getBoundingClientRect().top - o.top + last1.el.offsetWidth * 0.031;
+      tear = all.findIndex((p) => p.y > torn);
+      cuts = [];
+      for (let i = 0; i < all.length - 1; i += PIECE) {
+        cuts.push(i);
+        if (i < tear && i + PIECE > tear) cuts.push(tear);
+      }
+      cuts.push(all.length - 1);
+      margin.replaceChildren();
+      laid = 0;
       checkAt = ticks.map((t) => t.y);
       queue();
     };
 
-    /** The line in the collage, in whatever it's made of where it is. */
+    /** The line in the collage, as far as its tip. */
     const drawLine = (x: number) => {
-      const top = track.offsetTop;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, vw, pen.height / dpr);
-      ctx.translate(-x, top);
-      ctx.lineCap = "round";
-      ctx.lineJoin = "round";
+      ctx.translate(-x, track.offsetTop);
       let n = 0;
       while (n < line.length && reach[n] <= tip) n++;
       if (n < 2) return;
-      // Part of the way to the next point, so it moves and doesn't step.
-      const next = line[n];
-      const last2 = line[n - 1];
-      const part = next ? (tip - reach[n - 1]) / Math.max(1e-6, reach[n] - reach[n - 1]) : 0;
-      ctx.strokeStyle = red;
-      for (const s of spans) {
-        if (s.from >= n) break;
-        ctx.lineWidth = Math.max(1.8, s.w * high);
-        ctx.beginPath();
-        ctx.moveTo(line[s.from].x, line[s.from].y);
-        for (let i = s.from + 1; i <= Math.min(s.to, n - 1); i++) ctx.lineTo(line[i].x, line[i].y);
-        if (next && n <= s.to) ctx.lineTo(last2.x + (next.x - last2.x) * part, last2.y + (next.y - last2.y) * part);
-        ctx.stroke();
-        // The floats on the lane rope.
-        ctx.beginPath();
-        let run = 0;
-        for (let i = s.from + 1; i <= Math.min(s.to, n - 1); i++) {
-          const [a, b] = [line[i - 1], line[i]];
-          if (b.x < s.floats) continue;
-          const l = Math.hypot(b.x - a.x, b.y - a.y);
-          run += l;
-          if (run < high * 0.036) continue;
-          run = 0;
-          const k = (high * 0.0065) / (l || 1);
-          ctx.moveTo(b.x - (b.x - a.x) * k, b.y - (b.y - a.y) * k);
-          ctx.lineTo(b.x + (b.x - a.x) * k, b.y + (b.y - a.y) * k);
-        }
-        ctx.lineWidth = high * 0.0155;
-        ctx.lineCap = "butt";
-        ctx.stroke();
-        ctx.lineCap = "round";
-      }
+      ctx.fillStyle = red;
+      const { a, b, half } = red1;
+      ctx.beginPath();
+      for (let i = 0; i < n; i++) ctx.lineTo(a[i].x, a[i].y);
+      for (let i = n - 1; i >= 0; i--) ctx.lineTo(b[i].x, b[i].y);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(line[n - 1].x, line[n - 1].y, half[n - 1], 0, 7);
+      ctx.fill();
     };
 
-    /** Draws a bit more of every stroke that is due. Returns whether any is
-     *  still going. */
-    const ink = (d: Drawing, now: number, at: number) => {
-      if (d.done) return false;
-      const c = d.canvas.getContext("2d")!;
-      c.setTransform(dpr, 0, 0, dpr, 0, 0);
-      c.lineCap = "round";
-      let busy = false;
-      let left = false;
-      // A long stroke is quicker than a short one, but still takes longer.
-      const pace = d.h * 1.1;
-      for (const s of d.lines) {
-        if (s.t === -1) continue;
-        if (s.t === 0 && at >= s.start) s.t = now;
-        if (s.t === 0) {
-          left = true;
-          continue;
-        }
-        const full = s.at[s.at.length - 1];
-        const time = 160 + 620 * Math.sqrt(full / pace);
-        const p = s.t === -2 ? 1 : Math.min(1, (now - s.t) / time);
-        const to = full * (1 - (1 - p) * (1 - p));
-        c.strokeStyle = s.c;
-        for (let i = 1; i < s.p.length; i++) {
-          if (s.at[i] <= s.done) continue;
-          if (s.at[i - 1] >= to) break;
-          const [a, b] = [s.p[i - 1], s.p[i]];
-          const l = s.at[i] - s.at[i - 1] || 1;
-          const u = Math.max(0, (s.done - s.at[i - 1]) / l);
-          const v = Math.min(1, (to - s.at[i - 1]) / l);
-          // The pen leans in a little as it goes and lifts at the end.
-          const k = (s.at[i - 1] + l * v) / full;
-          c.lineWidth = s.w * (0.94 + 0.1 * Math.sin(k * 5 + s.seed) - 0.16 * k * k);
-          c.beginPath();
-          c.moveTo(a.x + (b.x - a.x) * u, a.y + (b.y - a.y) * u);
-          c.lineTo(a.x + (b.x - a.x) * v, a.y + (b.y - a.y) * v);
-          c.stroke();
-        }
-        s.done = to;
-        if (p >= 1) s.t = -1;
-        else busy = true;
+    /** The line in the margin, as far as point `n`: whole pieces stay put and
+     *  only the last one is redrawn. */
+    const layDown = (n: number) => {
+      const to = Math.min(down.mid.length - 1, Math.floor(n));
+      while (!laid || (cuts[laid] < to && laid < cuts.length - 1)) {
+        const p = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        if (laid) margin.lastElementChild!.setAttribute("d", shape(down, cuts[laid - 1], cuts[laid]));
+        if (cuts[laid] >= tear) p.setAttribute("class", "on-foot");
+        margin.append(p);
+        laid++;
       }
-      if (!busy && !left) d.done = true;
-      return busy;
+      const from = cuts[laid - 1];
+      if (to > from) margin.lastElementChild!.setAttribute("d", shape(down, from, to));
+    };
+
+    /** Brings a drawing's ink up to `to`, no faster than a hand would. Returns
+     *  whether there's more to come. */
+    const ink = (d: Drawing, dt: number, to: number) => {
+      if (d.done) return false;
+      if (!d.tex) {
+        fetchInk(d);
+        return false;
+      }
+      const end = d.art.to + SOFT + 0.05;
+      const goal = Math.min(end, to);
+      const moved = goal > d.front;
+      if (!moved && !d.touched) return false;
+      if (moved) d.front = Math.min(goal, d.front + dt * Math.max(0.75, (goal - d.front) * 2.2));
+      if (d.touched) gl!.load(d.touchTex, d.touch!.canvas);
+      d.touched = false;
+      const t0 = performance.now();
+      gl!.print(d);
+      slow = performance.now() - t0 > 9 ? slow + 1 : Math.max(0, slow - 1);
+      if (slow > 5 && sharp === 1) {
+        sharp = 0.5;
+        drawings.filter((o) => !o.done && o.w).forEach((o) => (size(o), o.tex && gl!.print(o)));
+      }
+      if (d.front >= end) {
+        d.done = true;
+        d.img.decode().then(() => finish(d), () => finish(d));
+      }
+      return d.front < goal;
     };
 
     const tick = (now: number) => {
@@ -367,7 +426,7 @@ export default function InkCollage({ children }: { children: React.ReactNode }) 
       const lead = vw < 700 ? LEAD_NARROW : LEAD;
       const ahead = x + vw * (lead + (1.1 - lead) * share);
       // Whatever the window's width, it's off the paper before the page moves on.
-      const out = Math.max(0, reach[reach.length - 1] + 1 - ahead) * Math.max(0, share * 5 - 4);
+      const out = Math.max(0, Math.max(reach[reach.length - 1], full * high) - ahead) * Math.max(0, share * 5 - 4);
       const target = still ? 1e6 : ahead + out;
       const seen = collage.getBoundingClientRect().top < vh * 0.8;
       // The tip only moves forward, with a top speed, so the first drawing
@@ -379,31 +438,41 @@ export default function InkCollage({ children }: { children: React.ReactNode }) 
       }
       drawLine(x);
       for (const d of inTrack) {
-        if (d.left > x + vw * 1.2) continue;
-        busy = ink(d, now, tip) || busy;
+        // Fetched a window ahead, drawn once the line gets to it.
+        if (d.art.at! * high > x + vw * 2) continue;
+        if (d.tex && ((d.art.at! + d.art.wide!) * high < x || d.art.at! * high > x + vw)) continue;
+        busy = ink(d, dt, tip / high) || busy;
       }
 
       for (const d of onPage) {
         const r = d.el.getBoundingClientRect();
-        const p = (vh * 0.9 - r.top) / (vh * 0.4);
-        if (p > 0) busy = ink(d, now, still ? 1e6 : p * (d.w + d.h)) || busy;
+        if (r.top > vh * 2 || (d.tex && r.bottom < 0)) continue;
+        const p = (vh * 0.86 - r.top) / (vh * 0.42);
+        busy = ink(d, dt, p > 0 ? p * (d.art.to + 0.12) : d.art.from) || busy;
       }
 
       // Down the margin: as far along as gets it to the reading line.
       const y = still ? Infinity : vh * DOWN - outer.getBoundingClientRect().top;
       const bottomOut = window.scrollY + vh > document.documentElement.scrollHeight - 4;
-      let i = downs.findIndex((d) => d > y);
-      if (i < 0 || bottomOut) i = 400;
-      const goal = share < 1 && !still ? 0 : (long * i) / 400;
+      const all = down.mid.length - 1;
+      let i = far.findIndex((d) => d > y);
+      if (i < 0 || bottomOut) i = all;
+      const goal = share < 1 && !still ? 0 : i;
       if (goal > along) {
-        along = still || goal - along < 0.5 ? goal : along + Math.min((goal - along) * dt * 7, dt * Math.max(2600, (goal - along) * 2.5));
+        // Unhurried once it's in the last drawing: that's the part to watch.
+        const top = along < turn - 60 ? Math.max(650, (goal - along) * 2.5) : 300;
+        along = still || goal - along < 0.5 ? goal : along + Math.min((goal - along) * dt * 7, dt * top);
         busy = busy || along < goal;
+        layDown(along);
+      } else if (!laid && along) layDown((along = Math.min(along, all)));
+      if (foot.getBoundingClientRect().top < vh * 2) {
+        const done = along >= all;
+        const near = foot.getBoundingClientRect().top < vh;
+        if (near || !last1.tex) busy = ink(last1, dt, done ? 1e6 : ((along - turn) * STEP) / last1.el.offsetHeight) || busy;
       }
-      margin.style.strokeDashoffset = String(long - along);
-      margin.style.visibility = along > 1 ? "visible" : "hidden";
-      const got = downs[Math.floor((along / long) * 400)] ?? 0;
+      const got = along > 1 ? far[Math.floor(along)] : -Infinity;
       checks.forEach((c, k) => {
-        if (along > 1 && got >= checkAt[k]) c.dataset.on = "";
+        if (got >= checkAt[k]) c.dataset.on = "";
       });
 
       if (busy) queue();
@@ -414,19 +483,22 @@ export default function InkCollage({ children }: { children: React.ReactNode }) 
       if (!frame) frame = requestAnimationFrame(tick);
     }
 
-    /** The pointer is a pen too: strokes near it start straight away. */
+    /** Wherever the pointer goes, the drawing is already there. */
     const scribble = (e: PointerEvent) => {
       if (e.pointerType === "touch") return;
-      const now = performance.now();
       for (const d of drawings) {
-        if (d.done) continue;
+        if (d.done || !d.touch) continue;
         const r = d.el.getBoundingClientRect();
-        const x = e.clientX - r.left;
-        const y = e.clientY - r.top;
-        if (x < 0 || y < 0 || x > d.w || y > d.h) continue;
-        for (const s of d.lines) {
-          if (s.t === 0 && s.p.some((p) => Math.hypot(p.x - x, p.y - y) < 54)) s.t = now;
-        }
+        const x = ((e.clientX - r.left) / r.width) * d.touch.canvas.width;
+        const y = ((e.clientY - r.top) / r.height) * 96;
+        const size = Math.min(26, (110 / r.height) * 96);
+        if (x < -size || y < -size || x > d.touch.canvas.width + size || y > 96 + size) continue;
+        const g = d.touch.createRadialGradient(x, y, 0, x, y, size);
+        g.addColorStop(0, "rgba(0,0,0,0.5)");
+        g.addColorStop(1, "rgba(0,0,0,0)");
+        d.touch.fillStyle = g;
+        d.touch.fillRect(x - size, y - size, size * 2, size * 2);
+        d.touched = true;
         queue();
       }
     };
@@ -440,6 +512,8 @@ export default function InkCollage({ children }: { children: React.ReactNode }) 
     outer.addEventListener("pointermove", scribble, { passive: true });
     outer.dataset.live = "";
     return () => {
+      gone = true;
+      gl?.gl.getExtension("WEBGL_lose_context")?.loseContext();
       ro.disconnect();
       cancelAnimationFrame(frame);
       window.removeEventListener("scroll", queue);
@@ -451,7 +525,7 @@ export default function InkCollage({ children }: { children: React.ReactNode }) 
   return (
     <div className="threaded" ref={outerRef}>
       <svg className="margin-line" aria-hidden="true">
-        <path ref={marginRef} />
+        <g ref={marginRef} />
       </svg>
       {children}
     </div>
