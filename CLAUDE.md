@@ -66,23 +66,39 @@ before shipping.
   images, quotes and stages inside take the same inset and `--r-inner`.
   A panel holds one thing that stands on its own: a story, a role, an
   article thread, a system. Never a panel in a panel, never a box round a
-  grid of panels, never a panel for illustrated prose (/evals uses sheets)
+  grid of panels, never a panel for illustrated prose (/evals uses ruled
+  lists)
   or a page head. Hover on a linked panel lifts it; nothing else moves.
-- Sheets (/evals only). Torn paper with ballpoint drawings, side by side
-  and panned by the scroll from 1100px wide and 660px tall, stacked
-  otherwise and with reduced motion. One red pen line (`--pen`, used
-  nowhere else) runs through every drawing, hatches it in and ticks each
-  check; nothing on a sheet is hidden behind a hover. The pen also goes back
-  over evidence, one short phrase per check at most (`mark` in the page's
-  data): underline a result, never a heading. The limits get a query mark
-  instead of a tick, because nothing there has passed.
-  Each notes sheet has a low drawing along its foot that means something in
-  the text above it (the four deer are the four Cervo agents). Paper stays light in
-  dark mode. The handwriting face is only for the three jottings, which are
-  the question under the themes. Drawings come from `scripts/gen-ink.mjs`
-  (Gemini), then `scripts/ink-sheets.py` lifts the red line off and traces
-  it into `lib/inkThreads.ts`; run both when a drawing changes.
-  `app/components/ThreadSheets.tsx` does the drawing.
+- Etchings (/evals only). The page is the site's own: header, column, ruled
+  lists. Set into it are four torn sheets in ochre, paper, pale green and
+  butter, printed with real etchings by James McNeill Whistler (public
+  domain, Cleveland Museum of Art, credited at the foot of the page). Real
+  drawings only: nothing generated, nothing drawn in code, no strokes added
+  or redrawn. Ink is printed in ink, navy or bottle green. A drawing breaks
+  up into bare paper; it never stops at a straight edge.
+  One red line (`--pen`, used nowhere else) runs through all four, always
+  along something he drew: a halyard and a yard, the bridge's handrail, a
+  mast and a deck, the boatman's oar. It then leaves the paper, runs down the
+  margin and ticks each check, and comes down a crane's rope into a last
+  drawing: Westminster at night, in pale ink on a sheet that's torn along the
+  top and is the footer's own colour, so the page ends in one piece. There it
+  follows the roofs and the bridge and finishes as the last tick. The collage holds still for the scroll and the
+  ink spreads out from the line along the etched lines as it passes; reduced
+  motion gets it finished, to scroll sideways. The ink must never outrun the
+  line: seeing it drawn is the point.
+  Every red mark is made by `lib/pen.ts`: a filled shape that swells on the
+  downstroke and thins on the flick, seeded so no two ticks match. Don't use
+  an even SVG stroke for one.
+  The pen also goes back over evidence, one short phrase per check at most
+  (`mark` in the page's data): underline a result, never a heading. The
+  limits get a query mark instead of a tick, because nothing there has
+  passed. Each section has one more Whistler standing on the rule that opens
+  its list (white in dark mode): the works on the river, someone reading,
+  someone walking into a storm for the limits, a small fleet for the agents.
+  The question under the themes is set once across the sheets, in the display
+  serif, on blank paper. `scripts/evals-art.py` makes all of it from the
+  museum's scans (`public/evals/`, `lib/evalsArt.ts`), and
+  `app/components/InkCollage.tsx` brings the ink up.
 - Stages. Media inside a panel sits on `.stage`: a landscape painted from
   the palette, the story's cover blurred into it (`--stage-art`), and film
   grain over both. The product goes on top, crisp, low on the stage and

@@ -1,17 +1,8 @@
 import { pageMeta } from "@/lib/meta";
-import { Reenie_Beanie } from "next/font/google";
-import ThreadSheets from "../components/ThreadSheets";
-import { underline } from "../components/inkMarks";
-import { INK_PIECES } from "@/lib/inkThreads";
-import { torn } from "@/lib/torn";
-
-// The jottings on the drawings, and nothing else on the site.
-const hand = Reenie_Beanie({
-  subsets: ["latin"],
-  weight: "400",
-  display: "swap",
-  variable: "--font-hand",
-});
+import Reveal from "../components/Reveal";
+import InkCollage from "../components/InkCollage";
+import { ART, WIDE } from "@/lib/evalsArt";
+import { query, tick, under } from "@/lib/pen";
 
 export const metadata = pageMeta({
   title: "How I check · Elliot Little",
@@ -36,7 +27,7 @@ type Check = {
   mark?: string;
 };
 
-const MODEL: Check[] = [
+const PRODUCT: Check[] = [
   {
     call: "Borrow the bar from whoever would know",
     why: "If the team writes the rubric, the model gets marked on our opinions. Examiners and regulators have spent years arguing about what good looks like, so I start from theirs.",
@@ -123,65 +114,72 @@ const SECTIONS = [
 
 const basePath = process.env.BASE_PATH || "";
 
-// One sheet of torn paper: a pale fibre rim, then the paper itself, which
-// clips whatever is drawn on it.
-function Sheet({
-  id,
-  kind,
-  paper,
-  seed,
-  slopes = [0, 0],
-  drawing,
-  children,
-}: {
-  id?: string;
-  kind: "open" | "draw" | "notes";
-  paper: "legal" | "grid" | "plain";
-  seed: number;
-  slopes?: [number, number];
-  drawing?: React.ReactNode;
-  children?: React.ReactNode;
-}) {
-  const rim = torn(seed, slopes);
-  const face = torn(seed, slopes, 5);
+// The collage: four of Whistler's etchings of ships and the Thames, printed on
+// torn sheets (scripts/evals-art.py), with one red line along the ropes and
+// rails in them. The question under the site's three themes runs across it.
+const SHEETS = [
+  {
+    name: "liverpool",
+    alt: "Etching of a ship's deck under huge rigging, with men bent over the cargo. The red line is a rope up to the yard and along it.",
+    words: ["what got", "checked,"],
+  },
+  {
+    name: "battersea",
+    alt: "Etching of Old Battersea Bridge, high timber piers with people crossing and a sail passing under. The red line runs along the handrail.",
+    words: ["what got rejected,"],
+  },
+  {
+    name: "hurlingham",
+    alt: "Etching of two barges with dark sails, moored on a still river. The red line comes down a mast and along the deck.",
+    words: ["and who"],
+  },
+  {
+    name: "pool",
+    alt: "Etching of a boatman among barges in the Pool of London, looking straight out. The red line passes through his hand and out along his oar.",
+    words: ["decided?"],
+  },
+];
+
+const inHeights = (n: number) => `calc(var(--h) * ${n})`;
+
+/** A drawing: the finished image, and the canvas its ink arrives on. */
+function Ink({ name, alt }: { name: string; alt?: string }) {
   return (
-    <section
-      id={id}
-      className={`sheet sheet-${kind}`}
-      data-paper={paper}
-      style={
-        {
-          "--rim-x": rim.across,
-          "--rim-y": rim.down,
-          "--face-x": face.across,
-          "--face-y": face.down,
-        } as React.CSSProperties
-      }
-    >
-      <div className="sheet-back" aria-hidden="true">
-        <div className="sheet-rim" />
-      </div>
-      <div className="sheet-face">{drawing}</div>
-      {children}
-    </section>
+    <div className="ink" data-ink={name} role={alt ? "img" : undefined} aria-label={alt} style={{ aspectRatio: ART[name].aspect }}>
+      <picture>
+        <source media="(max-width: 700px)" srcSet={`${basePath}/evals/${name}-small.webp`} />
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={`${basePath}/evals/${name}.webp`} alt="" loading="lazy" decoding="async" />
+      </picture>
+      <canvas aria-hidden="true" />
+    </div>
   );
 }
 
-// Ballpoint drawings (scripts/gen-ink.mjs), each with the red line running
-// through it. The outline shows faintly until ThreadSheets hatches it in.
-function Ink({ name, alt, first }: { name: string; alt: string; first?: boolean }) {
+function Collage() {
   return (
-    <div className={`ink ink-${name}`} data-ink={name}>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src={`${basePath}/evals/ink-${name}.webp`}
-        alt={alt}
-        width={1600}
-        height={1195}
-        loading={first ? "eager" : "lazy"}
-        decoding="async"
-      />
-      <canvas aria-hidden="true" />
+    <div className="collage" data-collage="">
+      <div className="collage-stage" data-stage="">
+        <div className="collage-track" data-track="" style={{ width: inHeights(WIDE) }}>
+          {SHEETS.map((s) => (
+            <div
+              key={s.name}
+              className={`strip strip-${s.name}`}
+              style={{ left: inHeights(ART[s.name].at!), width: inHeights(ART[s.name].wide!) }}
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img className="strip-paper" src={`${basePath}/evals/${s.name}-paper.webp`} alt="" decoding="async" />
+              <Ink name={s.name} alt={s.alt} />
+              <span className="jot">
+                {s.words.map((w) => (
+                  <span key={w}>{w} </span>
+                ))}
+              </span>
+            </div>
+          ))}
+        </div>
+        <canvas className="collage-pen" data-pen="" aria-hidden="true" />
+      </div>
     </div>
   );
 }
@@ -189,10 +187,9 @@ function Ink({ name, alt, first }: { name: string; alt: string; first?: boolean 
 // A pen mark laid over the words it belongs to, stretched to fit them. As a
 // background on the words' own span, so translating the page can't lose it.
 const PEN = "#c8273c"; // --pen; a background image can't read a token
-const UNDER = underline({ left: 6, right: 194, top: 0, bottom: 34 });
 const markImage = (d: string) =>
   `url("data:image/svg+xml,${encodeURIComponent(
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 40" preserveAspectRatio="none"><path d="${d}" fill="none" stroke="${PEN}" stroke-width="2" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>`,
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 40" preserveAspectRatio="none"><path d="${d}" fill="${PEN}"/></svg>`,
   )}")`;
 
 function Marked({ text, mark }: { text: string; mark?: string }) {
@@ -201,7 +198,7 @@ function Marked({ text, mark }: { text: string; mark?: string }) {
   return (
     <>
       {text.slice(0, at)}
-      <span className="pen-mark" style={{ "--mark": markImage(UNDER) } as React.CSSProperties}>
+      <span className="pen-mark" style={{ "--mark": markImage(under(mark.length)) } as React.CSSProperties}>
         {mark}
       </span>
       {text.slice(at + mark.length)}
@@ -209,71 +206,86 @@ function Marked({ text, mark }: { text: string; mark?: string }) {
   );
 }
 
-// The low drawings along the foot of the notes, each standing under a
-// column: `col` is the column, counted from the heading's. A herd ignores the
-// columns and spreads along the foot.
-function Frieze({
-  items,
-  herd,
-}: {
-  items: { name: keyof typeof INK_PIECES; col?: number; span?: number }[];
-  herd?: boolean;
-}) {
+// A drawing standing on the rule that opens a section's list.
+function Standing({ name }: { name: string }) {
   return (
-    <div className={`frieze${herd ? " frieze-herd" : ""}`} aria-hidden="true">
-      {items.map(({ name, col, span = 1 }) => {
-        const [w, h] = INK_PIECES[name];
-        return (
-          <div
-            key={name}
-            className="ink"
-            data-ink={name}
-            style={{ aspectRatio: `${w} / ${h}`, gridColumn: col && `${col} / span ${span}`, "--ratio": w / h } as React.CSSProperties}
-          >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={`${basePath}/evals/ink-${name}.webp`} alt="" width={w} height={h} loading="lazy" decoding="async" />
-            <canvas />
-          </div>
-        );
-      })}
+    <div className={`standing standing-${name}`} aria-hidden="true">
+      <Ink name={name} />
     </div>
   );
 }
 
-function Tick() {
+function Tick({ n }: { n: number }) {
   return (
     <svg className="note-tick" viewBox="0 0 30 30" aria-hidden="true">
-      <path pathLength={1} d="M4 16.5c2.4 2.2 4.3 5 6 8.6C13.6 17 19 9.5 27 4" />
+      <path d={tick(n)} />
     </svg>
   );
 }
 
 // The limits aren't passed, so the pen queries them instead of ticking.
-function Query() {
+function Query({ n }: { n: number }) {
   return (
     <svg className="note-tick" viewBox="0 0 30 30" aria-hidden="true">
-      <path pathLength={1} d="M8 9.5C8.4 4.4 13 2.6 17 3.8c4.6 1.4 5.2 6.4 2 9.4-2.6 2.4-4.6 3.6-4.7 7.6M14 26.2l.5.5" />
+      <path d={query(n)} />
     </svg>
   );
 }
 
-function Head({ n, title, lede }: { n: number; title: string; lede?: string }) {
+// The foot of the page: the river again, at night, on a sheet that runs into
+// the footer. The red line comes down off the margin and finishes here.
+function Foot() {
+  const at = (f: string) => ({ backgroundImage: `url(${basePath}/evals/westminster-${f}.webp)` });
+  return (
+    <div className="foot-sheet" data-foot="">
+      <div className="foot-rim" style={at("rim")} />
+      <div
+        className="foot-face"
+        style={{ "--tear": `url(${basePath}/evals/westminster-mask.webp)` } as React.CSSProperties}
+      />
+      <Ink
+        name="westminster"
+        alt="Etching of the Thames at Westminster: two riders fording the river, a crane, the Houses of Parliament and the old bridge. The red line comes down the crane's rope, over the roofs and along the bridge, and ends as a tick."
+      />
+      <p className="foot-credit">
+        Drawings: James McNeill Whistler, 1859 to 1887, from the{" "}
+        <a href="https://clevelandart.org/art/1966.82">Cleveland Museum of Art</a>.
+      </p>
+    </div>
+  );
+}
+
+function Section({
+  n,
+  title,
+  lede,
+  standing,
+  children,
+}: {
+  n: number;
+  title: string;
+  lede?: string;
+  standing: string;
+  children: React.ReactNode;
+}) {
   const s = SECTIONS[n];
   return (
-    <header className="note note-head">
+    <section id={s.id} className="checks" data-first={n ? undefined : ""}>
       <h2 className="mai-kick">
         {s.n} · {s.label.toLowerCase()}
       </h2>
       <p className="sec-title">{title}</p>
-      {lede && <p className="note-lede">{lede}</p>}
-    </header>
+      {lede && <p className="checks-lede">{lede}</p>}
+      <Standing name={standing} />
+      <ol>{children}</ol>
+    </section>
   );
 }
 
 function Checks({ items, open }: { items: Check[]; open?: boolean }) {
-  return items.map((c) => (
-    <article className="note" data-check="" key={c.call}>
-      {open ? <Query /> : <Tick />}
+  return items.map((c, i) => (
+    <li data-check="" key={c.call}>
+      {open ? <Query n={i + 3} /> : <Tick n={c.call.length} />}
       <h3>{c.call}</h3>
       <p>
         <Marked text={c.why} mark={c.mark} />
@@ -281,38 +293,23 @@ function Checks({ items, open }: { items: Check[]; open?: boolean }) {
       <p className="note-where">
         <Marked text={c.where} mark={c.mark} />
       </p>
-    </article>
+    </li>
   ));
 }
 
 export default function Evals() {
   return (
-    <main className={`evals-page ${hand.variable}`}>
-      <ThreadSheets sections={SECTIONS}>
-        <Sheet
-          kind="open"
-          paper="legal"
-          seed={5}
-          slopes={[0, 46]}
-          drawing={
-            <Ink
-              name="watch"
-              first
-              alt="Ballpoint drawing of a timber fire lookout seen from below, one person at the rail with binoculars. A red telephone wire runs through it."
-            />
-          }
-        >
-          <header className="sheet-open-text">
-            <span className="mai-kick">How I check</span>
-            <h1 className="wr-title">
-              How I decide an AI product is safe enough to{" "}
-              <span data-thread-start="">ship.</span>
-            </h1>
-            <p className="mai-sub">
+    <main>
+      <div className="mai">
+        <Reveal immediate>
+          <header className="wr-head">
+            <span className="mai-kick rv-settle">How I check</span>
+            <h1 className="wr-title rv-settle">How I decide an AI product is safe enough to ship.</h1>
+            <p className="mai-sub rv-settle" style={{ marginInline: 0 }}>
               Someone&apos;s already tested the model, but not inside a tutor a
               sixteen-year-old uses alone at 11pm. So I test the product.
             </p>
-            <nav className="built-index" aria-label="On this page">
+            <nav className="built-index rv-settle" aria-label="On this page">
               {SECTIONS.map((s) => (
                 <a key={s.id} href={`#${s.id}`}>
                   <span>{s.n}</span> {s.label}
@@ -320,98 +317,41 @@ export default function Evals() {
               ))}
             </nav>
           </header>
-        </Sheet>
+        </Reveal>
+      </div>
 
-        <Sheet
-          id="model"
-          kind="draw"
-          paper="plain"
-          seed={29}
-          slopes={[46, -60]}
-          drawing={
-            <Ink
-              name="marking"
-              alt="Ballpoint drawing of a teacher's desk from above, a hand marking a tall stack of exam papers. The red line is the ink from the pen."
-            />
-          }
-        >
-          <p className="jot jot-model">what got checked?</p>
-        </Sheet>
-        <Sheet kind="notes" paper="grid" seed={43} slopes={[-60, 38]}>
-          <div className="notes" data-notes="">
-            <Head n={0} title="Checking the product." />
-            <Checks items={MODEL} />
-          </div>
-          <Frieze items={[{ name: "rule", col: 1, span: 2 }, { name: "dividers", col: 3 }]} />
-        </Sheet>
-
-        <Sheet
-          id="reviewer"
-          kind="draw"
-          paper="legal"
-          seed={61}
-          slopes={[38, 52]}
-          drawing={
-            <Ink
-              name="lifeguard"
-              alt="Ballpoint drawing of a lifeguard on a tall wooden chair, seen from behind, watching swimmers in a lake. The red line is a rope with floats."
-            />
-          }
-        >
-          <p className="jot jot-reviewer">who decided?</p>
-        </Sheet>
-        <Sheet kind="notes" paper="plain" seed={83} slopes={[52, -44]}>
-          <div className="notes" data-notes="">
-            <Head n={1} title="Checking the person who checks it." />
+      <InkCollage>
+        <Collage />
+        <div className="mai">
+          <Section n={0} title="Checking the product." standing="price">
+            <Checks items={PRODUCT} />
+          </Section>
+          <Section n={1} title="Checking the person who checks it." standing="study">
             <Checks items={REVIEWER} />
-          </div>
-          <Frieze items={[{ name: "telephone", col: 1, span: 2 }]} />
-        </Sheet>
-
-        <Sheet id="limits" kind="notes" paper="legal" seed={71} slopes={[-44, 40]}>
-          <div className="notes" data-notes="">
-            <Head n={2} title="What the checks can't tell me." />
+          </Section>
+          {/* Somebody walking into weather. */}
+          <Section n={2} title="What the checks can't tell me." standing="storm">
             <Checks items={LIMITS} open />
-          </div>
-          {/* The rule again, running out. */}
-          <Frieze items={[{ name: "unfinished", col: 1, span: 2 }]} />
-        </Sheet>
-
-        <Sheet
-          id="agents"
-          kind="draw"
-          paper="grid"
-          seed={97}
-          slopes={[40, 50]}
-          drawing={
-            <Ink
-              name="pond"
-              alt="Ballpoint drawing of a person crouched under a gnarled tree at the edge of a pond, looking at their own reflection. The red line is a fishing line."
-            />
-          }
-        >
-          <p className="jot jot-agents">what got rejected?</p>
-        </Sheet>
-        <Sheet id="me" kind="notes" paper="legal" seed={113} slopes={[50, 0]}>
-          <div className="notes" data-notes="">
-            <Head
-              n={3}
-              title="The same checks, on my own agents."
-              lede="I run four agents, called Cervo, that keep track of my work. They read my mail and sessions, so they get the strictest rules."
-            />
+          </Section>
+          <div id="me" style={{ scrollMarginTop: 22 }} />
+          {/* A small fleet for a small fleet. */}
+          <Section
+            n={3}
+            title="The same checks, on my own agents."
+            lede="I run four agents, called Cervo, that keep track of my work. They read my mail and sessions, so they get the strictest rules."
+            standing="tilbury"
+          >
             {RULES.map((r, i) => (
-              <article className="note note-rule" data-check="" key={r}>
-                <Tick />
+              <li data-check="" key={r}>
+                <Tick n={i + 40} />
                 <h3 className="note-label">rule {String(i + 1).padStart(2, "0")}, in code</h3>
                 <p>{r}</p>
-              </article>
+              </li>
             ))}
-          </div>
-          {/* Four deer for the four agents: a cervo is a deer. */}
-          <Frieze herd items={[{ name: "deer-1" }, { name: "deer-2" }, { name: "deer-3" }, { name: "deer-4" }]} />
-          <span className="sheet-end" data-thread-end="" aria-hidden="true" />
-        </Sheet>
-      </ThreadSheets>
+          </Section>
+        </div>
+        <Foot />
+      </InkCollage>
     </main>
   );
 }
