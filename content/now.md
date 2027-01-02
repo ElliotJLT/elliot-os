@@ -1,7 +1,7 @@
 <!-- agent:begin -->
-*Shipping log for the 7 days to 2027-01-01, derived from the [public GitHub events API](https://api.github.com/users/ElliotJLT/events/public). 7 commits across 1 repos.*
+*Shipping log for the 7 days to 2027-01-02, derived from the [public GitHub events API](https://api.github.com/users/ElliotJLT/events/public). 6 commits across 1 repos.*
 
-- **[elliot-os](https://github.com/ElliotJLT/elliot-os)**: 7 commits. "ledger: 2026-12-31" (75017ad), "Evals: real Whistler etchings, with one red line running through the page (#109)" (fe53762), "ledger: 2026-12-31" (c161c9d) and 4 more
+- **[elliot-os](https://github.com/ElliotJLT/elliot-os)**: 6 commits. "ledger: 2026-12-31" (75017ad), "Evals: real Whistler etchings, with one red line running through the page (#109)" (fe53762), "ledger: 2026-12-31" (c161c9d) and 3 more
 <!-- agent:end -->
 
 ## by hand
